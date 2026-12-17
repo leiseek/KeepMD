@@ -51,7 +51,7 @@ try:
     wait(lambda:not u.GetDlgItem(hwnd,202))
     reader=next(h for h in children(hwnd)if name(h,True)=='KeepMD.Reader')
     scale=u.GetDpiForWindow(reader)/96
-    click(reader,int(65*scale),int(112*scale))
+    click(reader,int(65*scale),int(98*scale))
     wait(lambda:nextfile.name in name(hwnd))
     u.SendMessageW(hwnd,0x111,114,0);wait(lambda:saved.name in name(hwnd))
     checks.append('Mouse link hit testing and percent-encoded local path')

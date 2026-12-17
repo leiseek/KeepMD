@@ -550,6 +550,12 @@ $$\int_0^1 x^2 \, dx$$
     prefs.toolbar = false;
     prefs.zoom = 1.5f;
     prefs.reading_width = 700;
+    prefs.maximized = true;
+    prefs.has_window_pos = true;
+    prefs.window_x = 120;
+    prefs.window_y = 150;
+    prefs.window_w = 1100;
+    prefs.window_h = 750;
     for (int i = 0; i < 12; ++i)
         prefs.remember(temp / (L"文档😀" + std::to_wstring(i) + L".md"), i);
     check(prefs.recent.size() == 10, "recent history remains bounded");
@@ -560,6 +566,9 @@ $$\int_0^1 x^2 \, dx$$
     check(restored.dark && restored.zoom == 1.5f && restored.reading_width == 700 &&
               restored.recent[0].path == prefs.recent[0].path && restored.recent[0].block == 11,
           "Unicode recent path and position survive restart");
+    check(restored.maximized && restored.has_window_pos && restored.window_x == 120 &&
+              restored.window_y == 150 && restored.window_w == 1100 && restored.window_h == 750,
+          "window placement and maximized state survive restart");
     std::filesystem::remove(config);
     auto prefix = L"Software\\KeepMD.IntegrationTests\\" + std::to_wstring(GetCurrentProcessId()) + L"-" +
                   std::to_wstring(GetTickCount64());

@@ -4,46 +4,46 @@
     {
       "fixture": "s100",
       "samples": 240,
-      "draw_p95_ms": 1.9919,
-      "draw_p99_ms": 2.4306,
-      "dispatch_to_submit_p95_ms": 2.9468,
-      "dispatch_to_submit_p99_ms": 4.4156,
+      "draw_p95_ms": 3.3197,
+      "draw_p99_ms": 4.5553,
+      "dispatch_to_submit_p95_ms": 4.2446,
+      "dispatch_to_submit_p99_ms": 7.48,
       "idle_cpu_seconds": 0.0,
-      "idle_observation_seconds": 3.000211499980651,
-      "private_mib": 19.23828125
+      "idle_observation_seconds": 3.000562999979593,
+      "private_mib": 18.94140625
     },
     {
       "fixture": "l10",
       "samples": 240,
-      "draw_p95_ms": 1.8499,
-      "draw_p99_ms": 2.3114,
-      "dispatch_to_submit_p95_ms": 2.8892,
-      "dispatch_to_submit_p99_ms": 3.7424,
+      "draw_p95_ms": 2.5421,
+      "draw_p99_ms": 3.3323,
+      "dispatch_to_submit_p95_ms": 3.8854,
+      "dispatch_to_submit_p99_ms": 4.5375,
       "idle_cpu_seconds": 0.0,
-      "idle_observation_seconds": 3.0005095000378788,
-      "private_mib": 98.12890625
+      "idle_observation_seconds": 3.0005571000510827,
+      "private_mib": 98.1484375
     },
     {
       "fixture": "images100",
       "samples": 240,
-      "draw_p95_ms": 1.3923,
-      "draw_p99_ms": 1.6737,
-      "dispatch_to_submit_p95_ms": 2.4535,
-      "dispatch_to_submit_p99_ms": 3.0173,
+      "draw_p95_ms": 2.531,
+      "draw_p99_ms": 2.8318,
+      "dispatch_to_submit_p95_ms": 3.5438,
+      "dispatch_to_submit_p99_ms": 4.7484,
       "idle_cpu_seconds": 0.0,
-      "idle_observation_seconds": 3.000488799996674,
-      "private_mib": 37.02734375
+      "idle_observation_seconds": 3.0005401000380516,
+      "private_mib": 36.65625
     },
     {
       "fixture": "flow200",
       "samples": 240,
-      "draw_p95_ms": 10.9125,
-      "draw_p99_ms": 14.1191,
-      "dispatch_to_submit_p95_ms": 12.0266,
-      "dispatch_to_submit_p99_ms": 15.1661,
+      "draw_p95_ms": 16.5639,
+      "draw_p99_ms": 18.409,
+      "dispatch_to_submit_p95_ms": 17.4328,
+      "dispatch_to_submit_p99_ms": 19.0806,
       "idle_cpu_seconds": 0.0,
-      "idle_observation_seconds": 3.000426899990998,
-      "private_mib": 19.92578125
+      "idle_observation_seconds": 3.0002503999276087,
+      "private_mib": 25.44140625
     }
   ]
 }

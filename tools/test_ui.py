@@ -78,7 +78,7 @@ try:
     u.MoveWindow(main,30,30,1060,820,True);command(main,105);command(main,102);command(main,106)
     time.sleep(.15);screenshot(main,'ui-reader-dark.png')
     toc=next(h for h in children(main) if name(h,True)=='SysListView32')
-    assert u.SendMessageW(toc,0x1000,0,0)==0x1C1918 # COLORREF(24,25,28)
+    assert u.SendMessageW(toc,0x1000,0,0)==0x1A1716 # COLORREF(22,23,26)
     checks.append('dark theme covers toolbar, native outline, search, status and title/menu chrome')
     prompt=subprocess.Popen([str(prompt_exe),'--show','--config',str(prompt_config)],cwd=ROOT)
     panel=wait(lambda:first(prompt.pid,'KeepPrompt.'))

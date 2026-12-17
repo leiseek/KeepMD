@@ -30,7 +30,7 @@ C++20 · Win32 · DirectWrite · Direct2D · 单文件便携 EXE · 无 Electron
 | --- | --- | --- |
 | 体积 | 单 EXE 2.7 MiB | 通常 100 MiB+ |
 | 内存（闲置阅读） | ~16 MiB | 数百 MiB |
-| 启动到首屏（温缓存） | p50 147 ms | 明显更慢 |
+| 启动到首屏（温缓存） | p50 134 ms | 明显更慢 |
 | 进程内依赖 | 仅 Windows 系统 DLL | 捆绑浏览器运行时 |
 
 数据来自本机实测（Windows 11 x64，30 次取中位数），口径见[验证报告](docs/VALIDATION.zh-CN.md)。
@@ -97,8 +97,10 @@ F6 进入编辑：**可视化模式**直接编辑排版后的内容（标题、�
 需要 Visual Studio C++ Build Tools（MSVC + Windows SDK）、CMake ≥ 3.25、Ninja、PowerShell 7。依赖源码已固定并随仓库提供，构建不需要联网下载：
 
 ```powershell
-.\tools\build.ps1 -Test          # 构建并运行 283 项核心检查
+.\tools\build.ps1 -Test          # 构建并运行 284 项核心检查
 .\tools\validate.ps1             # 全部 GUI 套件（会打开真实窗口）
+.\tools\package.ps1 -Deploy      # 打包并部署到 %LocalAppData%\Programs 且注册 .md 打开方式
+.\tools\deploy.ps1               # 仅将已构建/打包的程序部署到用户软件目录并注册 .md
 ```
 
 每个版本发布前在同一组 EXE 上完成核心检查、全部 GUI 套件、基准、导入表审计（确认只依赖系统 DLL）与打包后真实启动验证；数据与边界如实记录在 [VALIDATION.zh-CN.md](docs/VALIDATION.zh-CN.md)。

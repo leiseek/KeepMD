@@ -1,8 +1,8 @@
 {
-  "exe_sha256": "e83bce52c2ffc4ef43694159654e60bee862074cdece252f303dd8d1abeb6bbd",
+  "exe_sha256": "325c78020edc6114b94b012b5e3bd74e5144aa8f6a76cb84346df8b9ff7a0551",
   "checks": [
     {
-      "classDef_rendered_pixels": 5185,
+      "classDef_rendered_pixels": 5188,
       "shape_and_group_snapshot": "release-style.png"
     },
     {

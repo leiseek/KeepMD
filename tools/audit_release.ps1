@@ -1,7 +1,14 @@
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
 $vswhere='C:/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe'
-$vs=& $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+$vs=if (Test-Path $vswhere) { & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath }
+if (-not $vs) {
+    $vs=Get-ChildItem 'C:/Program Files/Microsoft Visual Studio/*/*','C:/Program Files (x86)/Microsoft Visual Studio/*/*' -Directory -ErrorAction SilentlyContinue |
+        Where-Object { Test-Path (Join-Path $_.FullName 'VC/Tools/MSVC') } |
+        Sort-Object FullName -Descending |
+        Select-Object -First 1 -ExpandProperty FullName
+}
+if (-not $vs) { throw 'MSVC C++ Build Tools are required.' }
 $devcmd=Join-Path $vs 'Common7/Tools/VsDevCmd.bat'
 $exe=Join-Path $root 'build/release/keepmd.exe'
 $line='"{0}" -no_logo -arch=x64 -host_arch=x64 && dumpbin /dependents "{1}"' -f $devcmd,$exe

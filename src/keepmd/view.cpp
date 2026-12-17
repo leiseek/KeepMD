@@ -226,10 +226,10 @@ float View::left_margin() const {
 }
 float View::font_size(const Block &b) const {
     if (b.kind == Kind::Heading) {
-        static const float sizes[] = {30, 24, 20, 18, 17, 16};
+        static const float sizes[] = {26.f, 21.f, 18.5f, 17.f, 15.5f, 14.5f};
         return sizes[std::clamp(b.level, 1u, 6u) - 1] * zoom_;
     }
-    return (b.kind == Kind::Code || b.kind == Kind::Html ? 15.f : 17.f) * zoom_;
+    return (b.kind == Kind::Code || b.kind == Kind::Html ? 15.f : 16.5f) * zoom_;
 }
 void View::set_document(std::shared_ptr<Document> doc, std::filesystem::path path) {
     auto previousDoc = doc_;
@@ -569,7 +569,8 @@ View::Entry &View::layout(size_t index) {
                                   : heading ? headingFamily_.c_str()
                                             : bodyFamily_.c_str(),
                                   nullptr,
-                                  heading || b.header ? DWRITE_FONT_WEIGHT_SEMI_BOLD : DWRITE_FONT_WEIGHT_NORMAL,
+                                  heading ? (b.level <= 2 ? DWRITE_FONT_WEIGHT_BOLD : DWRITE_FONT_WEIGHT_SEMI_BOLD)
+                                          : (b.header ? DWRITE_FONT_WEIGHT_SEMI_BOLD : DWRITE_FONT_WEIGHT_NORMAL),
                                   DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, size, L"zh-CN",
                                   format.GetAddressOf());
             if (!format)
@@ -597,7 +598,7 @@ View::Entry &View::layout(size_t index) {
                                   span.length == text.value.size() && text.spans.size() == 1;
                     formulas.push_back({{span.start, span.length}, std::move(formula)});
                 }
-            float lineHeight = size * (heading ? 1.32f : 1.6f), baseline = size * (heading ? 1.06f : 1.23f);
+            float lineHeight = size * (heading ? 1.34f : 1.62f), baseline = size * (heading ? 1.08f : 1.25f);
             if (!formulas.empty()) {
                 // Every line of the paragraph grows alike, so its spacing stays even while the tallest formula
                 // clears the lines above and below it.
@@ -672,8 +673,10 @@ View::Entry &View::layout(size_t index) {
             textOffset += (uint32_t)text.value.size() + 1;
         }
         if (heading) {
-            entry.top = (index == 0 ? 8 : b.level <= 2 ? 24 : 16) * zoom_;
-            entry.height = entry.top + rowHeight + (b.level <= 2 ? 20 : 12) * zoom_;
+            float topMargin = index == 0 ? 8.f : (b.level == 1 ? 32.f : b.level == 2 ? 24.f : b.level == 3 ? 18.f : 14.f);
+            float bottomMargin = b.level == 1 ? 14.f : b.level == 2 ? 12.f : b.level == 3 ? 10.f : 8.f;
+            entry.top = topMargin * zoom_;
+            entry.height = entry.top + rowHeight + bottomMargin * zoom_;
         } else if (code)
             entry.height = rowHeight + ((group_first(index) ? 12 : 0) + (group_last(index) ? 28 : 0)) * zoom_;
         else if (b.kind == Kind::TableRow)
@@ -886,16 +889,18 @@ void View::draw_block(ID2D1RenderTarget *target, size_t index, Entry &entry, flo
              color(p.border));
         return;
     }
-    if (b.quote)
-        fill(target, D2D1::RectF(x - 17 * zoom_, y, x - 14 * zoom_, y + entry.height - (b.joins_next ? 0 : 12 * zoom_)),
-             color(p.thumb));
+    if (b.quote) {
+        float bottom = y + entry.height - (b.joins_next ? 0.f : 12.f * zoom_);
+        D2D1_ROUNDED_RECT bar = {
+            D2D1::RectF(x - 16.f * zoom_, y + 2.f * zoom_, x - 12.5f * zoom_, bottom),
+            1.75f * zoom_, 1.75f * zoom_
+        };
+        brush_->SetColor(color(p.accent, 0.75f));
+        target->FillRoundedRectangle(bar, brush_.Get());
+    }
     if (!b.marker.empty())
         draw_text(target, b.marker, D2D1::RectF(x - 24 * zoom_, y, x - 2 * zoom_, y + 30 * zoom_), font_size(b),
                   color(b.marker == L"☑" ? p.accent : p.muted));
-    if (b.kind == Kind::Heading && b.level <= 2 && !b.joins_next)
-        fill(target, D2D1::RectF(x, y + entry.height - 10 * zoom_, x + entry.width,
-                                 y + entry.height - 10 * zoom_ + std::max(1.f, zoom_)),
-             color(p.border));
     auto asset = assets_.find(index);
     if (asset != assets_.end() && asset->second.status == Asset::Ready) {
         asset->second.use = ++clock_;

@@ -9,7 +9,8 @@ import json
 import subprocess
 import time
 from PIL import Image
-from test_gui import ROOT, OUT, u, k, windows, children, name, wait, activate, screenshot, clipboard
+from capture_window import capture
+from test_gui import ROOT, OUT, u, k, windows, children, name, wait, activate, clipboard
 
 FIXTURE = ROOT / 'tests/fixtures/syntax.md'
 CPP_SOURCE = '// compute the answer\nint total = 42;\nconst char* name = "keepmd";\nreturn printf("%d\\n", total);\n'
@@ -30,7 +31,7 @@ LIGHT_TOKENS = {'keyword': (175, 34, 45), 'builtin': (150, 62, 8), 'string': (14
                 'comment': (100, 109, 122), 'number': (5, 76, 168), 'function': (121, 72, 212)}
 DARK_TOKENS = {'keyword': (255, 116, 106), 'builtin': (255, 166, 87), 'string': (165, 214, 255),
                'comment': (139, 148, 158), 'number': (121, 192, 255), 'function': (210, 168, 255)}
-LIGHT_CODE_BG, DARK_CODE_BG = (237, 240, 244), (26, 28, 32)
+LIGHT_CODE_BG, DARK_CODE_BG = (250, 251, 252), (23, 25, 29)
 
 
 def counts(image, palette, tolerance=16):
@@ -90,10 +91,7 @@ def clear_clipboard():
 
 def image_to_reader(hwnd, reader, x, y):
     frame = W.RECT()
-    dwm = C.WinDLL('dwmapi')
-    dwm.DwmGetWindowAttribute.argtypes = [W.HWND, W.DWORD, C.c_void_p, W.DWORD]
-    if dwm.DwmGetWindowAttribute(hwnd, 9, C.byref(frame), C.sizeof(frame)) != 0:
-        u.GetWindowRect(hwnd, C.byref(frame))
+    u.GetWindowRect(hwnd, C.byref(frame))
     point = W.POINT(0, 0)
     u.ClientToScreen(reader, C.byref(point))
     return x + frame.left - point.x, y + frame.top - point.y
@@ -106,20 +104,18 @@ try:
     reader = next(h for h in children(hwnd) if name(h, True) == 'KeepMD.Reader')
     scale = u.GetDpiForWindow(hwnd) / 96.0
 
-    screenshot(hwnd, 'syntax-light.png')
-    light = Image.open(OUT / 'syntax-light.png')
+    light = capture(hwnd, OUT / 'syntax-light.png')
     found = counts(light, LIGHT_TOKENS)
     missing = [key for key, n in found.items() if n < 6]
     checks.append(f'light theme shows all token colours (min 6 px each): {found}')
     assert not missing, f'light theme missing token colours: {missing} in {found}'
 
-    chip = find_chip(light, (224, 227, 232), LIGHT_CODE_BG, scale)
+    chip = find_chip(light, (228, 230, 235), LIGHT_CODE_BG, scale)
     assert chip, 'copy chip not found in the light screenshot'
     rx, ry = image_to_reader(hwnd, reader, *chip)
     clear_clipboard()
     click_reader(reader, rx, ry)
-    screenshot(hwnd, 'syntax-copied.png')  # Within the 1.5 s feedback window.
-    copied_image = Image.open(OUT / 'syntax-copied.png').convert('RGB')
+    copied_image = capture(hwnd, OUT / 'syntax-copied.png')  # Within the 1.5 s feedback window.
     box = (chip[0] - int(34 * scale), chip[1] - int(14 * scale), chip[0] + int(34 * scale),
            chip[1] + int(14 * scale))
     before = light.crop(box).tobytes()
@@ -133,13 +129,12 @@ try:
 
     u.SendMessageW(hwnd, 0x111, 106, 0)  # Theme
     time.sleep(.4)
-    screenshot(hwnd, 'syntax-dark.png')
-    dark = Image.open(OUT / 'syntax-dark.png')
+    dark = capture(hwnd, OUT / 'syntax-dark.png')
     found = counts(dark, DARK_TOKENS)
     missing = [key for key, n in found.items() if n < 6]
     checks.append(f'dark theme shows all token colours (min 6 px each): {found}')
     assert not missing, f'dark theme missing token colours: {missing} in {found}'
-    chip = find_chip(dark, (53, 56, 62), DARK_CODE_BG, scale)
+    chip = find_chip(dark, (48, 52, 60), DARK_CODE_BG, scale)
     assert chip, 'copy chip not found in the dark screenshot'
     checks.append('the copy chip renders in the dark theme too')
 

@@ -23,6 +23,7 @@ struct Skin {
     Bar vertical{this, nullptr, SB_VERT}, horizontal{this, nullptr, SB_HORZ}, corner{this, nullptr, SB_BOTH};
     bool dark = false, syncing = false;
     bool horizontalLane = false;
+    int wheelAccumulator = 0;
 };
 int limit(const SCROLLINFO &i) {
     return std::max(i.nMin, i.nMax - (int)std::min<UINT>(i.nPage, INT_MAX) + (i.nPage ? 1 : 0));
@@ -229,6 +230,46 @@ LRESULT CALLBACK target_proc(HWND h, UINT m, WPARAM w, LPARAM l, UINT_PTR id, DW
     }
     if (m == WM_NCACTIVATE || m == WM_THEMECHANGED)
         sync_scrollbars(h);
+    if (m == WM_MOUSEWHEEL && skin->kind == ScrollKind::List) {
+        short delta = GET_WHEEL_DELTA_WPARAM(w);
+        skin->wheelAccumulator += delta;
+        UINT scrollLines = 3;
+        SystemParametersInfoW(SPI_GETWHEELSCROLLLINES, 0, &scrollLines, 0);
+        int height = std::max(1, MulDiv(28, (int)GetDpiForWindow(h), 96));
+        if (scrollLines == WHEEL_PAGESCROLL) {
+            RECT client{};
+            GetClientRect(h, &client);
+            RECT item{};
+            int top = ListView_GetTopIndex(h);
+            if (top >= 0 && ListView_GetItemRect(h, top, &item, LVIR_BOUNDS))
+                height = std::max(1L, item.bottom - item.top);
+            scrollLines = std::max(1, (int)((client.bottom - client.top) / height));
+        } else {
+            RECT item{};
+            int top = ListView_GetTopIndex(h);
+            if (top >= 0 && ListView_GetItemRect(h, top, &item, LVIR_BOUNDS))
+                height = std::max(1L, item.bottom - item.top);
+        }
+        int steps = skin->wheelAccumulator / WHEEL_DELTA;
+        if (steps != 0) {
+            skin->wheelAccumulator -= steps * WHEEL_DELTA;
+            int dy = -steps * (int)scrollLines * height;
+            int oldTop = ListView_GetTopIndex(h);
+            ListView_Scroll(h, 0, dy);
+            int newTop = ListView_GetTopIndex(h);
+            if (oldTop == newTop)
+                skin->wheelAccumulator = 0;
+            sync_scrollbars(h);
+        }
+        return 0;
+    }
+    if (m == WM_MOUSEHWHEEL && skin->kind == ScrollKind::List) {
+        short delta = GET_WHEEL_DELTA_WPARAM(w);
+        int dx = (delta / WHEEL_DELTA) * 20;
+        ListView_Scroll(h, dx, 0);
+        sync_scrollbars(h);
+        return 0;
+    }
     auto result = DefSubclassProc(h, m, w, l);
     // Native controls maintain scroll positions, while our fixed nonclient lanes
     // own the appearance. Refresh after editing/layout without adding a timer.

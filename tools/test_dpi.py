@@ -31,7 +31,7 @@ for dpi in (96,120,144,192):
         screenshot(hwnd,f'dpi-{dpi}-dark.png')
         rect=W.RECT();u.GetClientRect(reader,C.byref(rect));scale=dpi/96
         logical=rect.right/scale;content=max(180,min(logical-64,920));left=max(24,(logical-content)*.5)
-        click(reader,int((left+12)*scale),int(110*scale))
+        click(reader,int((left+12)*scale),int(95*scale))
         wait(lambda:nextfile.name in name(hwnd))
         u.SendMessageW(hwnd,0x111,114,0);wait(lambda:source.name in name(hwnd))
         assert stats()['render_dpi']==dpi

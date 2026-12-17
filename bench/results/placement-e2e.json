@@ -1,0 +1,103 @@
+{
+  "exe_sha256": "325c78020edc6114b94b012b5e3bd74e5144aa8f6a76cb84346df8b9ff7a0551",
+  "monitors": [
+    [
+      0,
+      0,
+      1920,
+      1032
+    ],
+    [
+      1920,
+      0,
+      3840,
+      1032
+    ]
+  ],
+  "checks": [
+    {
+      "case": "saved position barely touching the virtual screen edge is not restored",
+      "window": [
+        208,
+        208,
+        1268,
+        1028
+      ]
+    },
+    {
+      "case": "saved position mostly under the taskbar is not restored",
+      "window": [
+        234,
+        234,
+        1294,
+        1054
+      ]
+    },
+    {
+      "case": "valid saved position is restored exactly",
+      "window": [
+        120,
+        90,
+        1020,
+        790
+      ]
+    },
+    {
+      "case": "activating an off-screen window from the taskbar brings it back",
+      "window": [
+        2940,
+        80,
+        3840,
+        780
+      ]
+    },
+    {
+      "case": "Maximized=1 lands on the work area of monitor 1",
+      "window": [
+        0,
+        0,
+        1920,
+        1032
+      ]
+    },
+    {
+      "case": "SC_MAXIMIZE and SC_RESTORE keep the work area of monitor 1",
+      "maximized": [
+        0,
+        0,
+        1920,
+        1032
+      ],
+      "restored": [
+        200,
+        100,
+        1200,
+        800
+      ]
+    },
+    {
+      "case": "Maximized=1 lands on the work area of monitor 2",
+      "window": [
+        1920,
+        0,
+        3840,
+        1032
+      ]
+    },
+    {
+      "case": "SC_MAXIMIZE and SC_RESTORE keep the work area of monitor 2",
+      "maximized": [
+        1920,
+        0,
+        3840,
+        1032
+      ],
+      "restored": [
+        2120,
+        100,
+        3120,
+        800
+      ]
+    }
+  ]
+}

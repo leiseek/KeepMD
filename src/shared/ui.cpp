@@ -112,16 +112,16 @@ Palette palette(bool dark) {
         return {face, window, text, text, text, face, highlight, highlightText, highlight,
                 text, face, highlight, highlight, text, window, face};
     }
-    // Quiet, neutral surfaces. Identity comes from the app name and icon, not tinted chrome.
+    // Quiet, refined surfaces inspired by modern publication and design tokens.
     if (dark)
-        return {RGB(24, 25, 28), RGB(32, 34, 38), RGB(232, 234, 238), RGB(160, 165, 175),
-                RGB(53, 56, 62), RGB(43, 46, 51), RGB(217, 222, 230), RGB(28, 30, 34),
-                RGB(53, 57, 64), RGB(121, 128, 140), RGB(61, 65, 72), RGB(240, 242, 246),
-                RGB(196, 43, 28), RGB(77, 82, 91), RGB(26, 28, 32), RGB(44, 47, 53)};
-    return {RGB(247, 248, 250), RGB(255, 255, 255), RGB(36, 40, 47), RGB(105, 112, 123),
-            RGB(224, 227, 232), RGB(237, 240, 244), RGB(53, 61, 73), RGB(255, 255, 255),
-            RGB(230, 234, 240), RGB(139, 147, 158), RGB(223, 228, 235), RGB(37, 44, 55),
-            RGB(196, 43, 28), RGB(187, 193, 203), RGB(247, 248, 250), RGB(237, 240, 244)};
+        return {RGB(22, 23, 26), RGB(28, 30, 34), RGB(232, 234, 238), RGB(156, 163, 175),
+                RGB(48, 52, 60), RGB(42, 45, 52), RGB(78, 145, 250), RGB(255, 255, 255),
+                RGB(38, 54, 82), RGB(110, 118, 132), RGB(52, 57, 66), RGB(98, 160, 255),
+                RGB(248, 81, 73), RGB(70, 75, 86), RGB(23, 25, 29), RGB(38, 41, 48)};
+    return {RGB(246, 247, 249), RGB(255, 255, 255), RGB(31, 34, 37), RGB(100, 106, 115),
+            RGB(228, 230, 235), RGB(238, 240, 244), RGB(58, 133, 247), RGB(255, 255, 255),
+            RGB(224, 235, 254), RGB(156, 163, 175), RGB(226, 230, 237), RGB(47, 116, 224),
+            RGB(231, 0, 11), RGB(198, 202, 210), RGB(250, 251, 252), RGB(242, 244, 247)};
 }
 const wchar_t *code_font() {
     static const wchar_t *face = [] {

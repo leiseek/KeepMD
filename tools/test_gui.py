@@ -145,7 +145,7 @@ def run():
         assert u.IsWindowVisible(toc)
         assert u.SendMessageW(toc,0x1004,0,0) >= 5
         scale=u.GetDpiForWindow(toc)/96
-        click(toc,int(20*scale),int(28*scale))
+        click(toc,int(20*scale),int(42*scale))
         u.SendMessageW(hwnd,0x8000+100,0,0)
         assert json.loads(report.read_text())['anchor_block']>0
         before=json.loads(report.read_text())['anchor_block']

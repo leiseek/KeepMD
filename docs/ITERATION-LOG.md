@@ -247,3 +247,13 @@ Tinta 同机参考和硬件后端重复测量已完成，见决策 0001。参考
 - 修复：`WM_GETMINMAXINFO` 中把 `ptMaxPosition`/`ptMaxSize` 钳制到最近显示器的工作区。最大化窗口矩形因此恰为工作区（实测 (0,0,1920,1032)，不再外扩到 (-7,-7,1927,1087)），DWM 的全屏判定不成立，窗口内容不可能进入任务栏区域。与迭代 26 的非客户区不绘制、默认处理前置共同构成完整修复。
 - 验证：双击标题栏往返两次，最大化矩形与工作区四边相等、还原逐像素一致；最大化状态下全屏截图，任务栏带 (y≥1032) 全部为任务栏色；F11 全屏（设计上使用整个监视器）不受影响，窗口与阅读器仍为 (0,0,1920,1080)。test_fullscreen 连续两次、test_caption、test_gui、test_navigation、test_brand_ui 通过（期间一次 test_fullscreen 失败复归为调试脚本与套件共用报告文件的进程竞争，与产品无关）。
 - 注：`visible` 口径说明——翻页位移按阅读器客户区（扣除 12 DIP 滚动条轨道）计算，与窗口矩形相差一轨道宽度，属既有设计。
+
+
+**迭代 28 — 0.7.1 修复副屏最大化、窗口位置持久化、UI 刷新与用户目录部署（2026-12-17）**
+
+- **缺陷定位与修复（双显示器不可见窗口）：** 用户在双显示器环境打开文件后找不到主窗口、点任务栏也无法切回。检查 `main.cpp` 的 `WM_GETMINMAXINFO` 发现 `ptMaxPosition` 错填成屏幕绝对坐标（`monitor.rcWork.left`），而 Windows 会在此基础上再加回显示器原点，导致副屏（`x=1920`）最大化后窗口落到 `x=3840` 屏幕之外，关闭时又将 `Maximized=1` 写回 `keepmd.ini` 造成每次启动复现。改为 `monitor.rcWork.left - monitor.rcMonitor.left`（相对显示器原点）。
+- **窗口位置持久化与防丢保护：** `ReaderSettings` 增加 `Maximized` 与 `WindowX/Y/W/H` 持久化及核心检查；启动恢复前要求窗口至少 1/3 面积落入某显示器工作区，否则回退默认位置；`WM_DISPLAYCHANGE` 时重新校验并更新全屏范围；`WM_ACTIVATE` 激活屏幕外窗口时自动拉回最近显示器的工作区。新增无鼠标自动化套件 `tools/test_window_placement.py`，在双显示器桌面上验证 8 组场景全部通过。
+- **界面与目录刷新：** 大纲目录加宽到 250 DIP、行高 28 DIP，采用圆角选中/悬停高亮、层级圆点与直接滚轮滚动；优化排版字号与间距，去掉 H1/H2 下划线，引用改为蓝色强调色圆角细条；按 Lucide 风格重绘共享图标并更新浅/深主题中性色与蓝色强调色；同步更新 `test_gui.py`、`test_navigation.py`、`test_dpi.py`、`test_ui.py` 与 `test_syntax.py` 适配新布局与色板。
+- **部署与关联脚本：** 新增 `tools/deploy.ps1`（`tools/package.ps1` 增加 `-Deploy` 开关），将便携包部署到 `%LocalAppData%\Programs\KeepMD` 与 `%LocalAppData%\Programs\KeepPrompt`（不覆盖用户配置与草稿，首次自动迁移 `build/release` 下配置及 KeepPrompt 启动项），并注册 `.md`/`.markdown`/`.mmd` 打开方式与开始菜单快捷方式；同时为 `tools/build.ps1` 与 `tools/audit_release.ps1` 补全 VS Build Tools 目录回退查找，解决 `vswhere` 未索引新版本时脚本报错的问题。
+- **发布验证：** 284 项核心检查通过；按用户要求跳过 13 组需真实鼠标/键盘的套件，其余消息驱动套件（`test_editor`、`test_stress`、`test_html_images`、`test_remote_images`、`test_brand_ui`、`test_window_placement`、`test_syntax`、`test_math`、`test_prompt_process`、`test_release`）、`observe_idle`、启动/大文件/滚动基准、PE 导入审计及解包启动检查（`test_package.py`，45 + 10 成员）全部在同一组 Release EXE 上通过。S100 温热启动 p50 134.13 ms、p95 154.79 ms，Private Bytes 中位数 16.10 MiB。
+

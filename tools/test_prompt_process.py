@@ -55,6 +55,13 @@ def set_text(hwnd, value):
     u.SendMessageW(hwnd, 0x000C, 0, C.cast(buffer, C.c_void_p).value)
 
 
+def read_text_safe(path):
+    try:
+        return path.read_text(encoding="utf-8")
+    except OSError:
+        return ""
+
+
 checks = []
 reader = prompt = None
 try:
@@ -83,7 +90,7 @@ try:
     editor = wait(lambda: u.GetDlgItem(panel, 500))
     sample = "# 独立提示词\n\n**KeepPrompt** 😀\n"
     set_text(editor, sample)
-    wait(lambda: draft.exists() and draft.read_text(encoding="utf-8") == sample)
+    wait(lambda: draft.exists() and read_text_safe(draft) == sample)
     u.SendMessageW(panel, 0x0111, 511, 0)
     wait(lambda: clipboard() == sample)
     checks.append("a second KeepPrompt launch summons the first; the draft autosaves beside its own profile")
@@ -126,7 +133,7 @@ try:
     prompt = subprocess.Popen([str(folder / "KeepPrompt.exe"), "--resident", "--config", str(reader_profile)],
                               cwd=folder)
     panel = wait(lambda: first(prompt.pid, "KeepPrompt."))
-    wait(lambda: "Resident=1" in legacy_settings.read_text(encoding="utf-8"))
+    wait(lambda: "Resident=1" in read_text_safe(legacy_settings))
     u.SendMessageW(panel, 0x0111, 525, 0)
     prompt.wait(timeout=8)
     assert reader_profile.read_bytes() == original, "KeepPrompt rewrote the KeepMD reader profile"

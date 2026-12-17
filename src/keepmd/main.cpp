@@ -360,7 +360,7 @@ void arrange(App &app) {
     auto px = [&](int n) { return (int)(n * app.dpi); };
     // Full screen keeps only the document, plus the find bar or outline when the reader opens them.
     bool chrome = !app.fullscreen, toolbar = chrome && app.preferences.toolbar;
-    int margin = px(18), side = app.showToc ? px(226) : 0;
+    int margin = px(18), side = app.showToc ? px(250) : 0;
     int toolsTop = caption + px(4);
     MoveWindow(app.toolbar, (int)(12 * app.dpi), toolsTop,
                std::max(1L, r.right - (int)(68 * app.dpi)), (int)(30 * app.dpi), TRUE);
@@ -732,9 +732,14 @@ void ensure_toc(App &app) {
                         0, 0, 0, 0, app.hwnd, reinterpret_cast<HMENU>((INT_PTR)TocId), nullptr, nullptr);
     LVCOLUMNW column{};
     column.mask = LVCF_WIDTH;
-    column.cx = 200;
+    column.cx = (int)(240 * app.dpi);
     ListView_InsertColumn(app.toc, 0, &column);
     ListView_SetExtendedListViewStyle(app.toc, LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER);
+
+    // Modern row height: attach a transparent spacer image list so items have 28-30px height
+    HIMAGELIST himl = ImageList_Create(1, (int)(28 * app.dpi), ILC_COLOR32, 1, 1);
+    ListView_SetImageList(app.toc, himl, LVSIL_SMALL);
+
     SendMessageW(app.toc, WM_SETFONT, (WPARAM)app.font, TRUE);
     update_toc(app);
     ui::attach_scrollbars(app.toc, ui::ScrollKind::List);
@@ -917,6 +922,36 @@ void link(App &app, const std::wstring &target) {
         begin_load(app, path);
     } else
         status(app, L"当前只在阅读器中打开 Markdown 链接");
+}
+// A window counts as on-screen when a reasonable part of it lies inside a monitor's work area. A rectangle
+// that merely touches a monitor edge, or sits under the taskbar, is off-screen instead.
+bool window_on_screen(const RECT &r) {
+    MONITORINFO info{sizeof(info)};
+    if (!GetMonitorInfoW(MonitorFromRect(&r, MONITOR_DEFAULTTONULL), &info))
+        return false;
+    RECT inside{};
+    IntersectRect(&inside, &r, &info.rcWork);
+    return inside.right - inside.left >= (r.right - r.left) / 3 &&
+           inside.bottom - inside.top >= (r.bottom - r.top) / 3;
+}
+// Brings a window that ended up off-screen, on a disconnected or reconfigured monitor, back onto the
+// monitor nearest to it, clamped to that monitor's work area.
+void keep_on_screen(HWND hwnd) {
+    if (IsIconic(hwnd) || IsZoomed(hwnd))
+        return;
+    RECT r{};
+    GetWindowRect(hwnd, &r);
+    if (window_on_screen(r))
+        return;
+    MONITORINFO info{sizeof(info)};
+    if (!GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &info))
+        return;
+    const auto &work = info.rcWork;
+    int width = std::min<int>(r.right - r.left, work.right - work.left);
+    int height = std::min<int>(r.bottom - r.top, work.bottom - work.top);
+    int x = std::clamp((int)r.left, (int)work.left, (int)std::max(work.left, work.right - width));
+    int y = std::clamp((int)r.top, (int)work.top, (int)std::max(work.top, work.bottom - height));
+    SetWindowPos(hwnd, nullptr, x, y, width, height, SWP_NOZORDER | SWP_NOACTIVATE);
 }
 void set_fullscreen(App &app, bool on) {
     app.fullscreen = on; // Layout during the window change already follows the new state.
@@ -1506,11 +1541,11 @@ LRESULT CALLBACK main_proc(HWND hwnd, UINT message, WPARAM w, LPARAM l) {
             RECT tr{};
             GetWindowRect(app->toc, &tr);
             MapWindowPoints(nullptr, hwnd, (POINT *)&tr, 2);
-            RECT label{(LONG)(18 * app->dpi), tr.top - (LONG)(36 * app->dpi), tr.right,
+            RECT label{(LONG)(16 * app->dpi), tr.top - (LONG)(34 * app->dpi), tr.right,
                        tr.top - (LONG)(4 * app->dpi)};
-            ui::text(dc, app->font, L"目录", label, p.muted);
-            int x = (int)(220 * app->dpi) - 1;
-            ui::line(dc, x, label.top, x, r.bottom - (int)(30 * app->dpi), p.border);
+            ui::text(dc, app->font, L"大纲目录", label, p.muted);
+            int x = (int)(250 * app->dpi) - 1;
+            ui::line(dc, x, tr.top - (LONG)(34 * app->dpi), x, r.bottom - (int)(10 * app->dpi), p.border);
         }
         EndPaint(hwnd, &ps);
         return 0;
@@ -1537,9 +1572,59 @@ LRESULT CALLBACK main_proc(HWND hwnd, UINT message, WPARAM w, LPARAM l) {
         SetBkColor((HDC)w, p.surface);
         return (LRESULT)app->surfaceBrush;
     }
+    case WM_MOUSEWHEEL: {
+        static bool inWheel = false;
+        if (inWheel)
+            return 0;
+        inWheel = true;
+        POINT pt{GET_X_LPARAM(l), GET_Y_LPARAM(l)};
+        if (app->showToc && app->toc) {
+            POINT clientPt = pt;
+            ScreenToClient(hwnd, &clientPt);
+            int tocWidth = (int)(250 * app->dpi);
+            RECT tr{};
+            GetWindowRect(app->toc, &tr);
+            MapWindowPoints(nullptr, hwnd, (POINT *)&tr, 2);
+            RECT tocArea{0, tr.top - (LONG)(34 * app->dpi), tocWidth, tr.bottom + (LONG)(20 * app->dpi)};
+            if (PtInRect(&tocArea, clientPt)) {
+                auto res = SendMessageW(app->toc, WM_MOUSEWHEEL, w, l);
+                inWheel = false;
+                return res;
+            }
+        }
+        if (app->editor && IsWindow(app->editor->hwnd())) {
+            RECT er{};
+            GetWindowRect(app->editor->hwnd(), &er);
+            if (PtInRect(&er, pt)) {
+                auto res = SendMessageW(app->editor->hwnd(), WM_MOUSEWHEEL, w, l);
+                inWheel = false;
+                return res;
+            }
+        }
+        if (app->reader && IsWindow(app->reader)) {
+            auto res = SendMessageW(app->reader, WM_MOUSEWHEEL, w, l);
+            inWheel = false;
+            return res;
+        }
+        inWheel = false;
+        return 0;
+    }
     case WM_SETTINGCHANGE:
         chrome_theme(*app);
         return 0;
+    case WM_DISPLAYCHANGE:
+        // Monitors were connected, removed or reconfigured: a window left on a display that is gone comes
+        // back, and full screen follows its monitor's new rectangle.
+        if (app->fullscreen)
+            ui::caption_fullscreen(hwnd, true);
+        else
+            keep_on_screen(hwnd);
+        break;
+    case WM_ACTIVATE:
+        // Activating an off-screen window from the taskbar brings it back instead of leaving it invisible.
+        if (LOWORD(w) != WA_INACTIVE && !app->fullscreen)
+            keep_on_screen(hwnd);
+        break;
     case WM_DPICHANGED: {
         update_ui_font(*app, LOWORD(w));
         if (app->fullscreen)
@@ -1561,9 +1646,12 @@ LRESULT CALLBACK main_proc(HWND hwnd, UINT message, WPARAM w, LPARAM l) {
         // Pin the maximized rectangle to the work area. The default maximized track covers the
         // whole monitor (the frame hangs 7 px past every edge), and some DWM configurations treat
         // such a window as a full-screen surface, compositing it over the taskbar and Start.
+        // ptMaxPosition is relative to the monitor's origin: Windows adds it back, so a secondary
+        // monitor placed at x=1920 would otherwise maximize at 3840, off every screen.
         MONITORINFO monitor{sizeof(monitor)};
         if (GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &monitor)) {
-            info->ptMaxPosition = {monitor.rcWork.left, monitor.rcWork.top};
+            info->ptMaxPosition = {monitor.rcWork.left - monitor.rcMonitor.left,
+                                   monitor.rcWork.top - monitor.rcMonitor.top};
             info->ptMaxSize = {monitor.rcWork.right - monitor.rcWork.left,
                                monitor.rcWork.bottom - monitor.rcWork.top};
         }
@@ -1611,6 +1699,17 @@ LRESULT CALLBACK main_proc(HWND hwnd, UINT message, WPARAM w, LPARAM l) {
             }
             if (draw->nmcd.dwDrawStage == CDDS_ITEMPREPAINT) {
                 int id = (int)draw->nmcd.dwItemSpec;
+                auto p = ui::palette(app->view && app->view->dark());
+                TBBUTTON b{};
+                auto bidx = (int)SendMessageW(app->toolbar, TB_COMMANDTOINDEX, id, 0);
+                if (bidx >= 0 && SendMessageW(app->toolbar, TB_GETBUTTON, bidx, (LPARAM)&b) && (b.fsStyle & BTNS_SEP)) {
+                    ui::fill(draw->nmcd.hdc, draw->nmcd.rc, p.background);
+                    int midX = (draw->nmcd.rc.left + draw->nmcd.rc.right) / 2;
+                    int y1 = draw->nmcd.rc.top + (int)(4 * app->dpi);
+                    int y2 = draw->nmcd.rc.bottom - (int)(4 * app->dpi);
+                    ui::line(draw->nmcd.hdc, midX, y1, midX, y2, p.border);
+                    return CDRF_SKIPDEFAULT;
+                }
                 wchar_t text[128]{};
                 TBBUTTONINFOW info{sizeof(info), TBIF_TEXT};
                 info.pszText = text;
@@ -1621,7 +1720,6 @@ LRESULT CALLBACK main_proc(HWND hwnd, UINT message, WPARAM w, LPARAM l) {
                 bool selected = (id == Toc && app->showToc) || (id == Find && app->showSearch) ||
                                 (id == Edit && app->editor);
                 auto state = draw->nmcd.uItemState;
-                auto p = ui::palette(app->view && app->view->dark());
                 int saved = SaveDC(draw->nmcd.hdc);
                 ui::icon_face(draw->nmcd.hdc, r, app->font,
                               toolbar_icon(id, app->editor != nullptr, app->editor && app->editor->visual(),
@@ -1638,6 +1736,59 @@ LRESULT CALLBACK main_proc(HWND hwnd, UINT message, WPARAM w, LPARAM l) {
         auto doc = app->view->document();
         if (!doc)
             break;
+        if (notice->code == NM_CUSTOMDRAW) {
+            auto *draw = (NMLVCUSTOMDRAW *)l;
+            if (draw->nmcd.dwDrawStage == CDDS_PREPAINT)
+                return CDRF_NOTIFYITEMDRAW;
+            if (draw->nmcd.dwDrawStage == CDDS_ITEMPREPAINT) {
+                int item = (int)draw->nmcd.dwItemSpec;
+                if (item >= 0 && (size_t)item < doc->headings.size()) {
+                    HDC hdc = draw->nmcd.hdc;
+                    RECT rc = draw->nmcd.rc;
+                    auto p = ui::palette(app->view && app->view->dark());
+                    bool selected = (ListView_GetItemState(app->toc, item, LVIS_SELECTED) & LVIS_SELECTED) != 0;
+                    bool hot = (draw->nmcd.uItemState & CDIS_HOT) != 0;
+
+                    ui::fill(hdc, rc, p.background);
+
+                    RECT pill = rc;
+                    InflateRect(&pill, -(int)(4 * app->dpi), -(int)(2 * app->dpi));
+                    if (selected)
+                        ui::rounded(hdc, pill, p.selected, p.selected, (int)(7 * app->dpi));
+                    else if (hot)
+                        ui::rounded(hdc, pill, p.hover, p.hover, (int)(7 * app->dpi));
+
+                    const auto &heading = doc->headings[item];
+                    int indent = (int)((8 + (heading.level - 1) * 12) * app->dpi);
+                    int bulletX = rc.left + indent;
+                    int bulletY = (rc.top + rc.bottom) / 2;
+
+                    COLORREF dotColor = selected ? p.accent : (heading.level == 1 ? p.text : p.subtle);
+                    if (heading.level <= 1) {
+                        RECT dot{bulletX - (int)(2 * app->dpi), bulletY - (int)(2 * app->dpi),
+                                 bulletX + (int)(3 * app->dpi), bulletY + (int)(3 * app->dpi)};
+                        ui::rounded(hdc, dot, dotColor, dotColor, (int)(2 * app->dpi));
+                    } else if (heading.level == 2) {
+                        RECT dot{bulletX - (int)(1 * app->dpi), bulletY - (int)(1 * app->dpi),
+                                 bulletX + (int)(2 * app->dpi), bulletY + (int)(2 * app->dpi)};
+                        ui::fill(hdc, dot, dotColor);
+                    } else {
+                        RECT dash{bulletX - (int)(1 * app->dpi), bulletY,
+                                  bulletX + (int)(2 * app->dpi), bulletY + 1};
+                        ui::fill(hdc, dash, dotColor);
+                    }
+
+                    RECT textRect = rc;
+                    textRect.left = bulletX + (int)(8 * app->dpi);
+                    textRect.right = pill.right - (int)(6 * app->dpi);
+                    COLORREF textColor = selected ? p.accent : (heading.level == 1 ? p.text : p.muted);
+                    ui::text(hdc, app->font, heading.text, textRect, textColor,
+                             DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
+                }
+                return CDRF_SKIPDEFAULT;
+            }
+            return CDRF_DODEFAULT;
+        }
         if (notice->code == LVN_GETDISPINFOW) {
             auto *data = reinterpret_cast<NMLVDISPINFOW *>(l);
             if ((data->item.mask & LVIF_TEXT) && data->item.pszText && data->item.cchTextMax > 0 &&
@@ -1849,13 +2000,26 @@ LRESULT CALLBACK main_proc(HWND hwnd, UINT message, WPARAM w, LPARAM l) {
         if (allow_navigation(*app))
             DestroyWindow(hwnd);
         return 0;
-    case WM_DESTROY:
+    case WM_DESTROY: {
         KillTimer(hwnd, 1);
         KillTimer(hwnd, 2);
         if (app->cancel)
             app->cancel->store(true);
         app->loader.reset();
         write_report(*app);
+        if (app->fullscreen)
+            ui::caption_fullscreen(hwnd, false);
+        WINDOWPLACEMENT wp{sizeof(wp)};
+        if (GetWindowPlacement(hwnd, &wp)) {
+            bool isMax = (wp.showCmd == SW_SHOWMAXIMIZED) || (IsZoomed(hwnd) != FALSE) ||
+                         ((wp.showCmd == SW_SHOWMINIMIZED) && (wp.flags & WPF_RESTORETOMAXIMIZED));
+            app->preferences.maximized = isMax;
+            app->preferences.has_window_pos = true;
+            app->preferences.window_x = wp.rcNormalPosition.left;
+            app->preferences.window_y = wp.rcNormalPosition.top;
+            app->preferences.window_w = wp.rcNormalPosition.right - wp.rcNormalPosition.left;
+            app->preferences.window_h = wp.rcNormalPosition.bottom - wp.rcNormalPosition.top;
+        }
         app->preferences.dark = app->view->dark();
         app->preferences.zoom = app->view->zoom();
         app->preferences.reading_width = app->view->reading_width();
@@ -1866,6 +2030,7 @@ LRESULT CALLBACK main_proc(HWND hwnd, UINT message, WPARAM w, LPARAM l) {
         app->view = nullptr;
         PostQuitMessage(0);
         return 0;
+    }
     }
     return DefWindowProcW(hwnd, message, w, l);
 }
@@ -1953,11 +2118,31 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
     AppendMenuW(menu, MF_POPUP, (UINT_PTR)view, L"视图");
     AppendMenuW(menu, MF_STRING, About, L"关于");
     ui::menu_labels(menu, {L"文件", L"视图", L"关于"});
+    if (app.settingsPath.empty()) {
+        wchar_t executablePath[32768]{};
+        GetModuleFileNameW(nullptr, executablePath, 32768);
+        app.settingsPath = std::filesystem::path(executablePath).parent_path() / L"keepmd.ini";
+    }
+    app.preferences = load_settings(app.settingsPath);
+
+    int wx = CW_USEDEFAULT, wy = CW_USEDEFAULT, ww = 1060, wh = 820;
+    if (app.preferences.has_window_pos && app.preferences.window_w >= 400 && app.preferences.window_h >= 300) {
+        RECT r{app.preferences.window_x, app.preferences.window_y,
+               app.preferences.window_x + app.preferences.window_w,
+               app.preferences.window_y + app.preferences.window_h};
+        if (window_on_screen(r)) {
+            wx = r.left;
+            wy = r.top;
+            ww = app.preferences.window_w;
+            wh = app.preferences.window_h;
+        }
+    }
     auto hwnd = CreateWindowExW(0, L"KeepMD.Window", L"KeepMD", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
-                                CW_USEDEFAULT, CW_USEDEFAULT, 1060, 820, nullptr, menu, instance, &app);
+                                wx, wy, ww, wh, nullptr, menu, instance, &app);
     if (!hwnd)
         return 1;
-    ShowWindow(hwnd, show);
+    int initialShow = (show == SW_HIDE) ? SW_HIDE : (app.preferences.maximized ? SW_MAXIMIZE : show);
+    ShowWindow(hwnd, initialShow);
     UpdateWindow(hwnd);
     if (!initial.empty()) {
         std::error_code ec;

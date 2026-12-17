@@ -44,7 +44,7 @@ try:
 
     u.SendMessageW(hwnd, 0x111, 111, 0)  # Select all
     u.SendMessageW(hwnd, 0x111, 110, 0)  # Copy
-    copied = clipboard()
+    copied = wait(lambda: clipboard() or None, timeout=5)
     for source in ('E = mc^2', '\\int_0^1 x^2 \\, dx = \\frac{1}{3}', '\\nosuchcommand', '}{',
                    '价格 $5 和 $6 不是公式。'):
         assert source in copied, (source, copied)

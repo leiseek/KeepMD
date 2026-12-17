@@ -47,7 +47,21 @@ ReaderSettings load_settings(const std::filesystem::path &path) {
                 settings.zoom = std::clamp(std::stoi(value) / 1000.f, .65f, 2.5f);
             else if (key == "Width")
                 settings.reading_width = std::clamp((float)std::stoi(value), 400.f, 1600.f);
-            else if (key.starts_with("Recent")) {
+            else if (key == "Maximized")
+                settings.maximized = value == "1";
+            else if (key == "WindowX") {
+                settings.window_x = std::stoi(value);
+                settings.has_window_pos = true;
+            } else if (key == "WindowY") {
+                settings.window_y = std::stoi(value);
+                settings.has_window_pos = true;
+            } else if (key == "WindowW") {
+                settings.window_w = std::clamp(std::stoi(value), 400, 10000);
+                settings.has_window_pos = true;
+            } else if (key == "WindowH") {
+                settings.window_h = std::clamp(std::stoi(value), 300, 10000);
+                settings.has_window_pos = true;
+            } else if (key.starts_with("Recent")) {
                 auto i = std::stoul(key.substr(6));
                 if (i < 10)
                     values[i].path = wide(value);
@@ -68,7 +82,15 @@ bool store_settings(const std::filesystem::path &path, const ReaderSettings &set
     std::wstring text = L"[Reader]\nDark=" + std::to_wstring(settings.dark ? 1 : 0) + L"\nZoom=" +
                         std::to_wstring((int)(settings.zoom * 1000)) + L"\nWidth=" +
                         std::to_wstring((int)settings.reading_width) + L"\nToolbar=" +
-                        std::to_wstring(settings.toolbar) + L"\nVisual=" + std::to_wstring(settings.visual) + L"\n";
+                        std::to_wstring(settings.toolbar) + L"\nVisual=" + std::to_wstring(settings.visual) +
+                        L"\nMaximized=" + std::to_wstring(settings.maximized ? 1 : 0);
+    if (settings.has_window_pos) {
+        text += L"\nWindowX=" + std::to_wstring(settings.window_x) +
+                L"\nWindowY=" + std::to_wstring(settings.window_y) +
+                L"\nWindowW=" + std::to_wstring(settings.window_w) +
+                L"\nWindowH=" + std::to_wstring(settings.window_h);
+    }
+    text += L"\n";
     for (size_t i = 0; i < settings.recent.size() && i < 10; ++i) {
         text += L"Recent" + std::to_wstring(i) + L"=" + settings.recent[i].path.wstring() + L"\nPosition" +
                 std::to_wstring(i) + L"=" + std::to_wstring(settings.recent[i].block) + L"\n";

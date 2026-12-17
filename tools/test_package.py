@@ -13,7 +13,7 @@ from ctypes import wintypes as W
 from test_gui import ROOT,OUT,windows,wait,activate,u,name,children,CALLBACK,clipboard
 u.GetWindowLongPtrW.argtypes=[W.HWND,C.c_int];u.GetWindowLongPtrW.restype=C.c_ssize_t
 
-VERSION='0.7.0'
+VERSION='0.7.1'
 def extract(archive,destination):
     shutil.rmtree(destination,ignore_errors=True)  # A stale extraction must not pass for the new package.
     destination.mkdir(parents=True,exist_ok=True)

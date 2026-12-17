@@ -14,6 +14,12 @@ struct ReaderSettings {
     float zoom = 1;
     float reading_width = 920;
     std::vector<RecentFile> recent;
+    bool has_window_pos = false;
+    bool maximized = false;
+    int window_x = 0;
+    int window_y = 0;
+    int window_w = 1060;
+    int window_h = 820;
     void remember(const std::filesystem::path &path, size_t block);
     size_t position(const std::filesystem::path &path) const;
 };
