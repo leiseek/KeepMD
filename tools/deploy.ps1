@@ -152,7 +152,7 @@ function Deploy-PackageTree {
         $dst = Join-Path $TargetDir $name
         if ((Test-Path -LiteralPath $src) -and -not (Test-Path -LiteralPath $dst)) {
             Copy-Item -LiteralPath $src -Destination $dst
-            Write-Output "Migrated config/draft: $src -> $dst"
+            Write-Host "Migrated config/draft: $src -> $dst"
         }
     }
     return $targetExe
@@ -243,7 +243,7 @@ function Update-PromptStartupEntry {
                     if ($valName -ne $newName) {
                         $runKey.DeleteValue($valName, $false)
                     }
-                    Write-Output "Updated startup entry: $newName -> $newCmd"
+                    Write-Host "Updated startup entry: $newName -> $newCmd"
                 }
             }
         }
