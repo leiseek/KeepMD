@@ -1,8 +1,4 @@
-"""Rasterize the geometric KeepMD and KeepPrompt marks into standard Windows icon sizes.
-
-Both marks share one family: a rounded square, white strokes and the teal accent. KeepMD keeps its navy
-"M + arrow" Markdown mark; KeepPrompt uses violet with a prompt chevron and cursor.
-"""
+"""Rasterize the geometric KeepMD mark into standard Windows icon sizes."""
 from pathlib import Path
 from PIL import Image, ImageDraw
 
@@ -20,17 +16,5 @@ def keepmd():
     return image
 
 
-def keepprompt():
-    image = Image.new('RGBA', (256, 256), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(image)
-    draw.rounded_rectangle((8, 8, 248, 248), radius=48, fill='#4b3aa8')
-    draw.line([(62, 80), (118, 128), (62, 176)], fill='#f7fbff', width=20, joint='curve')
-    for x, y in ((62, 80), (118, 128), (62, 176)):
-        draw.ellipse((x - 10, y - 10, x + 10, y + 10), fill='#f7fbff')
-    draw.rounded_rectangle((136, 162, 198, 182), radius=10, fill='#72d4ce')
-    return image
-
-
 if __name__ == '__main__':
     keepmd().save(root / 'resources/keepmd/app.ico', sizes=sizes)
-    keepprompt().save(root / 'resources/keepprompt/app.ico', sizes=sizes)

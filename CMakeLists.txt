@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(KeepMD VERSION 0.7.1 LANGUAGES C CXX)
+project(KeepMD VERSION 1.0.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
@@ -31,15 +31,13 @@ if(MSVC)
   target_compile_options(microtex PRIVATE /W0)
 endif()
 
-# Product-neutral foundation: text and file I/O, native UI kit, Mermaid parsing and the visual Markdown
-# editor. It never refers to KeepMD or KeepPrompt.
+# Shared foundation: text and file I/O, native UI kit, Mermaid parsing and the visual Markdown editor.
 add_library(keep_shared STATIC src/shared/text.cpp src/shared/file_io.cpp src/shared/diagram.cpp
   src/shared/ui.cpp src/shared/icons.cpp src/shared/scrollbar.cpp src/shared/caption.cpp
   src/shared/visual_markdown.cpp src/shared/visual_editor.cpp src/shared/visual_diagram.cpp)
 target_include_directories(keep_shared PUBLIC include/shared PRIVATE src/shared)
 target_link_libraries(keep_shared PUBLIC md4c flowchart comctl32 dwmapi imm32 ole32 uxtheme)
 
-# KeepMD and KeepPrompt are independent programs: neither links, includes, launches nor messages the other.
 add_library(keepmd_core STATIC src/keepmd/document.cpp src/keepmd/html.cpp src/keepmd/html_image.cpp
   src/keepmd/settings.cpp src/keepmd/shell_integration.cpp src/keepmd/paths.cpp
   src/keepmd/remote_image.cpp src/keepmd/image_decode.cpp src/keepmd/image_cache.cpp
@@ -52,20 +50,13 @@ add_executable(keepmd WIN32 src/keepmd/main.cpp src/keepmd/view.cpp src/keepmd/e
   resources/keepmd/app.rc resources/keepmd/math_fonts.rc resources/keepmd/app.manifest)
 target_link_libraries(keepmd PRIVATE keepmd_core d2d1 dwrite windowscodecs comdlg32 shell32 shlwapi psapi)
 
-add_library(keepprompt_core STATIC src/keepprompt/prompt_model.cpp)
-target_include_directories(keepprompt_core PUBLIC include/keepprompt)
-target_link_libraries(keepprompt_core PUBLIC keep_shared advapi32)
-add_executable(KeepPrompt WIN32 src/keepprompt/prompt_main.cpp src/keepprompt/prompt_window.cpp
-  resources/keepprompt/app.rc resources/keepprompt/app.manifest)
-target_link_libraries(KeepPrompt PRIVATE keepprompt_core comdlg32 shell32 shlwapi)
-
 include(CTest)
 if(BUILD_TESTING)
   add_executable(core_tests tests/core_tests.cpp resources/keepmd/math_fonts.rc)
-  target_link_libraries(core_tests PRIVATE keepmd_core keepprompt_core)
+  target_link_libraries(core_tests PRIVATE keepmd_core)
   add_test(NAME core COMMAND core_tests)
 endif()
-install(TARGETS keepmd KeepPrompt RUNTIME DESTINATION .)
+install(TARGETS keepmd RUNTIME DESTINATION .)
 install(FILES third_party/md4c/LICENSE.md DESTINATION licenses RENAME MD4C.txt)
 install(FILES third_party/tinta/LICENSE DESTINATION licenses RENAME Tinta.txt)
 install(FILES third_party/microtex/LICENSE DESTINATION licenses RENAME MicroTeX.txt)

@@ -145,77 +145,7 @@ finally:
     if p.poll() is None:
         p.terminate(); p.wait(timeout=5)
 
-config = folder / 'prompt.ini'
-config.write_text('[Prompt]\nDark=0\nResident=0\nHotkey=Ctrl+Alt+F11\n', encoding='utf-8')
-draft = config.with_suffix('.draft.md')
-sample = '# 原始草稿\n\n这些内容必须保留。\n'
-draft.write_text(sample, encoding='utf-8', newline='')
-p = subprocess.Popen([str(ROOT/'build/release/KeepPrompt.exe'), '--show', '--config', str(config)], cwd=ROOT)
-try:
-    h = wait(lambda: top(p.pid, 'KeepPrompt.'))
-    edit = wait(lambda: u.GetDlgItem(h, 500))
-    wait(lambda: text(edit) == sample)
-    for width, height in ((720,520), (1040,800)):
-        u.MoveWindow(h, 80, 50, width, height, True)
-        for child in children(h):
-            if u.IsWindowVisible(child):
-                contains(child, h)
-        disjoint(h, (510,511,512,500,501,549))
-        assert all(not u.GetDlgItem(h,i) for i in (514,527,529)), 'prompt header actions must only live in menus'
-        assert rect(u.GetDlgItem(h,540),h)[1] - rect(caption(h),h)[3] <= 18 * u.GetDpiForWindow(h)/96
-    checks.append('prompt header row is removed; formatting and editor move up at compact and large sizes')
-    command(h, 514)
-    u.MoveWindow(h, 80, 50, 720, 620, True)
-    for child in children(h):
-        if u.IsWindowVisible(child):
-            contains(child, h)
-    disjoint(h, (502,515,516,517,500,510,511,512,501))
-    u.PostMessageW(u.GetDlgItem(h,502), 0x100, 0x1B, 0)
-    wait(lambda: not u.IsWindowVisible(u.GetDlgItem(h,502)))
-    assert u.IsWindowVisible(h)
-    checks.append('settings fit at 720px; Escape closes the settings panel and leaves the prompt panel open')
-    # Holding the clipboard proves Esc leaves both panel and clipboard alone, unlike Ctrl+Enter.
-    wait(lambda: u.OpenClipboard(None))
-    try:
-        u.PostMessageW(edit, 0x100, 0x1B, 0)
-        time.sleep(.3)
-        assert u.IsWindowVisible(h) and p.poll() is None
-    finally:
-        u.CloseClipboard()
-    assert draft.read_text(encoding='utf-8') == sample
-    # Only the caption close button hides the window; the tray icon or a second launch brings it back.
-    u.PostMessageW(h, 0x10, 0, 0)
-    wait(lambda: not u.IsWindowVisible(h))
-    broker = subprocess.Popen([str(ROOT/'build/release/KeepPrompt.exe'), '--show', '--config', str(config)], cwd=ROOT)
-    broker.wait(timeout=8)
-    wait(lambda: u.IsWindowVisible(h))
-    assert text(edit) == sample
-    checks.append('Escape keeps the panel open even while clipboard is busy; close hides and keeps the draft exact')
-    # The menu and its commands are addressed to this process, without taking desktop keyboard focus.
-    u.PostMessageW(caption(h), 0x111, 9201, 0)
-    menu = wait(lambda: top(p.pid, '#32768'))
-    u.PostMessageW(h, 0x1F, 0, 0)  # WM_CANCELMODE closes the menu without modifying the draft.
-    wait(lambda: not u.IsWindowVisible(menu))
-    assert text(edit) == sample
-    command(h, 560)  # The same task-template command returned by the native menu.
-    wait(lambda: '输出要求' in text(edit))
-    assert text(edit).startswith(sample)
-    u.SendMessageW(edit, 0x304, 0, 0)
-    wait(lambda: text(edit) == sample)
-    checks.append('template menu appends structured text and one Undo restores the exact existing draft')
-    button(h, 512)
-    wait(lambda: not text(edit))
-    u.SendMessageW(edit, 0x304, 0, 0)
-    wait(lambda: text(edit) == sample)
-    checks.append('Clear remains reversible after template insertion')
-    command(h, 525)
-    p.wait(timeout=8)
-finally:
-    if p.poll() is None:
-        p.terminate(); p.wait(timeout=5)
-
 result = {'exe_sha256': hashlib.sha256((ROOT/'build/release/keepmd.exe').read_bytes()).hexdigest(),
-          'prompt_exe_sha256': hashlib.sha256((ROOT/'build/release/KeepPrompt.exe').read_bytes()).hexdigest(),
           'checks': checks}
 (folder/'result.json').write_text(json.dumps(result, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
 (ROOT/'bench/results/brand-ui-e2e.json').write_text(json.dumps(result, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')

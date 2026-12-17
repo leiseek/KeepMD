@@ -1,11 +1,7 @@
 {
-  "zip_sha256": "6c2899a23ad07914824e22edde774c75663b808124a7d1feabc565227b22da26",
-  "prompt_zip_sha256": "22df1f83451d2903d773fc3e02864adf4583a727f21e3b36ff0f41adda9ddf1c",
-  "exe_sha256": "325c78020edc6114b94b012b5e3bd74e5144aa8f6a76cb84346df8b9ff7a0551",
-  "verified_members": 45,
-  "prompt_verified_members": 10,
-  "separate_packages": "KeepMD and KeepPrompt ship in two archives; neither contains the other program",
+  "zip_sha256": "82a92ee750ba1aa1264756ea3aec2d78826d51f8357e7dc73ee92bbd925f29fe",
+  "exe_sha256": "d9b607a16330c5093331240175246e853fc3e2881d5d6f8d221593683bb3e50e",
+  "verified_members": 44,
   "extracted_package_launch": "passed",
-  "extracted_prompt_copy_and_save": "passed",
   "snapshot": "tests\\output\\packaged-reader.png"
 }

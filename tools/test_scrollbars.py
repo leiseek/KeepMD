@@ -44,12 +44,10 @@ def drag(root,target,bar,vertical=True,fraction=.8):
         u.ClientToScreen(bar,C.byref(q));u.SetCursorPos(q.x,q.y);time.sleep(.035)
     u.mouse_event(4,0,0,0,0);time.sleep(.1)
     return info(target,1 if vertical else 0)
-exe=ROOT/'build/release/keepmd.exe';prompt_exe=ROOT/'build/release/KeepPrompt.exe';config=OUT/'scrollbars.ini';path=OUT/'scrollbars.md'
-prompt_config=OUT/'scrollbars-prompt.ini' # KeepPrompt keeps its own profile and draft
+exe=ROOT/'build/release/keepmd.exe';config=OUT/'scrollbars.ini';path=OUT/'scrollbars.md'
 config.write_text('[Reader]\nVisual=0\nDark=1\n',encoding='utf-8')
-prompt_config.write_text('[Prompt]\nHotkey=Ctrl+Alt+Space\nResident=0\n',encoding='utf-8')
 path.write_text(''.join(f'## Section {i}\n\nParagraph {i} — 内容。\n\n' for i in range(4000)),encoding='utf-8')
-checks=[];prompt=None;proc=subprocess.Popen([str(exe),str(path),'--config',str(config)],cwd=ROOT)
+checks=[];proc=subprocess.Popen([str(exe),str(path),'--config',str(config)],cwd=ROOT)
 try:
     main=wait(lambda:(windows(proc.pid)or[None])[0]);wait(lambda:path.name in name(main))
     reader=next(h for h in children(main) if name(h,True)=='KeepMD.Reader')
@@ -108,7 +106,7 @@ try:
                 u.UpdateWindow(b)
                 lane=W.RECT();u.GetWindowRect(b,C.byref(lane))
                 pixels=ImageGrab.grab(bbox=(lane.left,lane.top,lane.right,lane.bottom)).convert('RGB')
-                palette={(32,34,38),(77,82,91),(160,165,175),(217,222,230)} if iteration%2 else {(255,255,255),(187,193,203),(105,112,123),(53,61,73)}
+                palette={(28,30,34),(70,75,86),(156,163,175),(78,145,250)} if iteration%2 else {(255,255,255),(198,202,210),(100,106,115),(58,133,247)}
                 valid=sum(1 for color in pixels.get_flattened_data() if color in palette)
                 assert valid/(bw*bh)>.995,('Native scrollbar colors exposed',name(target,True),vertical,valid,bw*bh)
     screenshot(main,'split-scrollbars-dark.png')
@@ -125,29 +123,9 @@ try:
     wait(lambda:info(reader,0).max-info(reader,0).page>1000);bar=bar_for(main,reader,False)
     r=drag(main,reader,bar,False);assert r.pos>1000,(r.pos,r.max)
     checks.append('reader horizontal scrollbar drags long rendered code lines')
-    prompt=subprocess.Popen([str(prompt_exe),'--show','--config',str(prompt_config)],cwd=ROOT)
-    def find_prompt():
-        panel=[]
-        def collect(h,_):
-            pid=W.DWORD();u.GetWindowThreadProcessId(h,C.byref(pid))
-            if pid.value==prompt.pid and name(h,True).startswith('KeepPrompt.'):
-                panel.append(h)
-            return True
-        cb=CALLBACK(collect);u.EnumWindows(cb,0)
-        return panel[0] if panel else None
-    panel=wait(find_prompt)
-    e=wait(lambda:u.GetDlgItem(panel,500));s=C.create_unicode_buffer(''.join(f'提示词第 {i} 行\n' for i in range(6000)))
-    u.SendMessageW(e,0xC,0,C.cast(s,C.c_void_p).value);time.sleep(1)
-    bar=bar_for(panel,e);assert drag(panel,e,bar).pos>65535
-    assert not u.GetWindowLongPtrW(e,-16)&0x00300000
-    assert dims(bar)[0]==12
-    assert not any(name(h,True)=='KeepMD.PromptPreview' for h in children(panel))
-    checks.append('visual prompt editor scrolls long content using a 12px custom lane with native scrollbar styles disabled')
     u.PostMessageW(main,0x111,101,0);proc.wait(timeout=10);assert proc.returncode==0
-    u.SendMessageW(panel,0x111,525,0);prompt.wait(timeout=8);assert prompt.returncode==0
     result={'exe_sha256':hashlib.sha256(exe.read_bytes()).hexdigest(),'checks':checks,'input':'real mouse hit-testing, drag, wheel; Win32 scroll position assertions'}
     (ROOT/'bench/results/scrollbar-e2e.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8')
     print(json.dumps(result,indent=2))
 finally:
     if proc.poll() is None:proc.terminate();proc.wait(timeout=5)
-    if prompt and prompt.poll() is None:prompt.terminate();prompt.wait(timeout=5)

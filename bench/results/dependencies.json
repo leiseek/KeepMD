@@ -1,5 +1,5 @@
 {
-  "exe_sha256": "325c78020edc6114b94b012b5e3bd74e5144aa8f6a76cb84346df8b9ff7a0551",
+  "exe_sha256": "d9b607a16330c5093331240175246e853fc3e2881d5d6f8d221593683bb3e50e",
   "static_imports": [
     "d2d1.dll",
     "DWrite.dll",

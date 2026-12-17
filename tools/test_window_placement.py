@@ -96,6 +96,7 @@ finally:
     close(process, hwnd)
 
 # A valid position and size come back exactly.
+prev_fg = u.GetForegroundWindow()
 process, hwnd = launch('Maximized=0\nWindowX=120\nWindowY=90\nWindowW=900\nWindowH=700\n')
 try:
     r = rect(hwnd)
@@ -104,14 +105,16 @@ try:
     # Activating a window that was pushed off-screen brings it back onto the nearest monitor.
     u.SetWindowPos(hwnd, None, virtual[2] - 15, 80, 900, 700, SWP_NOZORDER | SWP_NOACTIVATE)
     assert not visible(rect(hwnd))
-    activate(u.GetShellWindow())
-    time.sleep(.3)
+    if u.GetForegroundWindow() == hwnd:
+        activate(prev_fg or u.GetShellWindow())
+        time.sleep(.3)
     for _ in range(5):
         activate(hwnd)
         time.sleep(.3)
         if u.GetForegroundWindow() == hwnd:
             break
     assert u.GetForegroundWindow() == hwnd, 'Activation did not take the foreground; no recovery exercised'
+    wait(lambda: visible(rect(hwnd)), timeout=5)
     r = rect(hwnd)
     assert visible(r), r
     checks.append({'case': 'activating an off-screen window from the taskbar brings it back', 'window': r})

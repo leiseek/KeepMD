@@ -4,7 +4,7 @@
 
 # KeepMD
 
-**原生 Windows Markdown 阅读器，附独立的快捷提示词工具**
+**原生 Windows Markdown 阅读器与轻量编辑器**
 
 C++20 · Win32 · DirectWrite · Direct2D · 单文件便携 EXE · 无 Electron / WebView / JavaScript 运行时
 
@@ -13,7 +13,7 @@ C++20 · Win32 · DirectWrite · Direct2D · 单文件便携 EXE · 无 Electron
 [![Language](https://img.shields.io/badge/C%2B%2B-20-00599C)](https://github.com/leiseek/KeepMD)
 [![Runtime](https://img.shields.io/badge/%E8%BF%90%E8%A1%8C%E6%97%B6-%E4%BB%85%E7%B3%BB%E7%BB%9F%20DLL-2EA44F)](docs/VALIDATION.zh-CN.md)
 
-*Native Windows Markdown reader and quick-prompt tool. Single portable EXE, no WebView.*
+*Native Windows Markdown reader and lightweight editor. Single portable EXE, no WebView.*
 *下图均为真实程序截图：*
 
 </div>
@@ -30,7 +30,7 @@ C++20 · Win32 · DirectWrite · Direct2D · 单文件便携 EXE · 无 Electron
 | --- | --- | --- |
 | 体积 | 单 EXE 2.7 MiB | 通常 100 MiB+ |
 | 内存（闲置阅读） | ~16 MiB | 数百 MiB |
-| 启动到首屏（温缓存） | p50 134 ms | 明显更慢 |
+| 启动到首屏（温缓存） | p50 124 ms | 明显更慢 |
 | 进程内依赖 | 仅 Windows 系统 DLL | 捆绑浏览器运行时 |
 
 数据来自本机实测（Windows 11 x64，30 次取中位数），口径见[验证报告](docs/VALIDATION.zh-CN.md)。
@@ -49,11 +49,11 @@ C++20 · Win32 · DirectWrite · Direct2D · 单文件便携 EXE · 无 Electron
 
 ### 更多阅读能力
 
-- **目录**（F9）自动生成、点击跳转；**查找**（Ctrl+F）命中横跨超长段落仍然高亮
+- **目录**（F9）自动生成、点击跳转与滚轮滚动；**查找**（Ctrl+F）命中横跨超长段落仍然高亮
 - 常见 GFM 表格、任务列表、引用、本地图片（PNG/JPEG/BMP/SVG）、README 常用 HTML 子集
 - 网络图片默认不联网，工具栏开关一次加载并按 URL 持久缓存
 - F11 全屏阅读：Space／方向键翻页，指针静止自动隐藏，适合演示与翻页笔
-- 文件名与当前模式常驻标题栏（如 `fix1.md — 阅读`），任务栏同步
+- 文件名与当前模式常驻标题栏（如 `fix1.md — 阅读`），任务栏同步，并记住窗口位置与最大化状态
 
 ![目录视图](docs/images/reader-toc.png)
 
@@ -61,23 +61,13 @@ C++20 · Win32 · DirectWrite · Direct2D · 单文件便携 EXE · 无 Electron
 
 F6 进入编辑：**可视化模式**直接编辑排版后的内容（标题、加粗、列表、代码、流程图），保存的始终是原样 Markdown；**源码模式**使用系统 RichEdit 控件，支持 UTF-8/UTF-16、LF/CRLF 混合换行原样保存。超大文档（>26 万字符）自动切到源码模式保持流畅。
 
-## KeepPrompt：快捷提示词工具
-
-同仓库的另一个独立程序，**与阅读器分开打包**。在任何应用里按 `Ctrl+Alt+Space` 唤起输入窗口，写好提示词后 `Ctrl+Enter` 复制并收起，回到目标窗口 `Ctrl+V`。可视化编辑、草稿自动保存、模板与托盘常驻，单 EXE 0.6 MiB。
-
-![KeepPrompt 提示词窗口](docs/images/prompt-light.png)
-
 ## 快速开始
 
-1. 从 [Releases](https://github.com/leiseek/KeepMD/releases/latest) 下载：
-   - `KeepMD-x.y.z-windows-x64.zip` —— 阅读器
-   - `KeepPrompt-x.y.z-windows-x64.zip` —— 提示词工具（按需）
+1. 从 [Releases](https://github.com/leiseek/KeepMD/releases/latest) 下载 `KeepMD-x.y.z-windows-x64.zip`。
 2. 解压到任意可写目录，运行 `keepmd.exe`（或拖入 / 关联 `.md` 文件）。
 
 ```powershell
 .\keepmd.exe .\README.md          # 打开文件
-.\KeepPrompt.exe --show           # 提示词：立即输入
-.\KeepPrompt.exe --resident       # 提示词：驻留托盘等待快捷键
 ```
 
 ### 常用快捷键
@@ -97,20 +87,19 @@ F6 进入编辑：**可视化模式**直接编辑排版后的内容（标题、�
 需要 Visual Studio C++ Build Tools（MSVC + Windows SDK）、CMake ≥ 3.25、Ninja、PowerShell 7。依赖源码已固定并随仓库提供，构建不需要联网下载：
 
 ```powershell
-.\tools\build.ps1 -Test          # 构建并运行 284 项核心检查
+.\tools\build.ps1 -Test          # 构建并运行核心检查
 .\tools\validate.ps1             # 全部 GUI 套件（会打开真实窗口）
 .\tools\package.ps1 -Deploy      # 打包并部署到 %LocalAppData%\Programs 且注册 .md 打开方式
 .\tools\deploy.ps1               # 仅将已构建/打包的程序部署到用户软件目录并注册 .md
 ```
 
-每个版本发布前在同一组 EXE 上完成核心检查、全部 GUI 套件、基准、导入表审计（确认只依赖系统 DLL）与打包后真实启动验证；数据与边界如实记录在 [VALIDATION.zh-CN.md](docs/VALIDATION.zh-CN.md)。
+每个版本发布前在同一组 EXE 上完成核心检查、GUI 套件、基准、导入表审计（确认只依赖系统 DLL）与打包后真实启动验证；数据与边界如实记录在 [VALIDATION.zh-CN.md](docs/VALIDATION.zh-CN.md)。
 
 ## 项目文档
 
 - [使用说明与支持范围](docs/USAGE.zh-CN.md) · [验证报告](docs/VALIDATION.zh-CN.md)
 - [版本说明](docs/releases/) · [迭代记录](docs/ITERATION-LOG.md) · [路线图](ROADMAP.md)
-- [KeepPrompt 与 Prompt Flow](docs/PROMPT-FLOW.zh-CN.md) · [技术调研](docs/RESEARCH.zh-CN.md)
-- [第三方来源与许可证](THIRD_PARTY_NOTICES.md)
+- [技术调研](docs/RESEARCH.zh-CN.md) · [第三方来源与许可证](THIRD_PARTY_NOTICES.md)
 
 ## 边界（不做什么）
 

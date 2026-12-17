@@ -65,7 +65,7 @@ for fixture in ('s100','l10','long-paragraph','long-code','oversized-diagram','t
 path=OUT/'refresh 中文.md';path.write_text('# Initial\n\nBefore refresh.\n',encoding='utf-8')
 process=subprocess.Popen([str(ROOT/'build/release/keepmd.exe'),str(path),'--config',str(OUT/'stress.ini')],cwd=ROOT)
 try:
-    hwnd=wait(lambda:(windows(process.pid)or[None])[0]);time.sleep(.3)
+    hwnd=wait(lambda:(windows(process.pid)or[None])[0]);wait(lambda:'阅读' in name(hwnd));time.sleep(.1)
     path.write_text('# Updated\n\n中文更新成功 😀\n',encoding='utf-8')
     def copied_update():
         send(hwnd,0x111,111);send(hwnd,0x111,110)

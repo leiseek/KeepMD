@@ -2058,14 +2058,11 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
     RegisterClassExW(&cls);
     App app;
     std::filesystem::path initial;
-    bool background = false;
     int argc = 0;
     auto argv = CommandLineToArgvW(GetCommandLineW(), &argc);
     for (int i = 1; i < argc; ++i) {
         std::wstring arg = argv[i];
-        if (arg == L"--resident")
-            background = true;
-        else if (arg == L"--snapshot" && i + 1 < argc)
+        if (arg == L"--snapshot" && i + 1 < argc)
             app.snapshot = argv[++i];
         else if (arg == L"--report" && i + 1 < argc)
             app.report = argv[++i];
@@ -2081,12 +2078,6 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
             initial = arg;
     }
     LocalFree(argv);
-    // KeepMD 0.4.5 and earlier started a background prompt service with --resident, and the startup entries they
-    // registered still pass it. KeepMD has no background service any more, so such a start shows nothing.
-    if (background && initial.empty()) {
-        OleUninitialize();
-        return 0;
-    }
     HMENU menu = CreateMenu(), file = CreatePopupMenu(), view = CreatePopupMenu();
     app.recentMenu = CreatePopupMenu();
     AppendMenuW(file, MF_STRING, New, L"新建\tCtrl+N");

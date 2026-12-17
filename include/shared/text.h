@@ -2,7 +2,7 @@
 #include <string>
 #include <string_view>
 
-// Product-neutral foundation shared by KeepMD and KeepPrompt. It never refers to either application.
+// Shared foundation library for KeepMD.
 namespace keep {
 std::wstring wide(std::string_view text);
 std::string utf8(std::wstring_view text);

@@ -5,8 +5,8 @@
 #include <windows.h>
 
 namespace keep::ui {
-// Each application sets its identity once at startup. Both use the same neutral visual system.
-enum class Accent { Blue, Violet };
+// Application identity set once at startup.
+enum class Accent { Blue };
 void set_brand(std::wstring_view name, Accent accent);
 const std::wstring &app_name();
 enum class Icon {
@@ -25,7 +25,6 @@ enum class Icon {
     Book,
     Save,
     Split,
-    Prompt,
     Text,
     H1,
     H2,
@@ -39,7 +38,6 @@ enum class Icon {
     Keyboard,
     Trash,
     Copy,
-    CopyHide,
     Check,
     Reset,
     Markdown, // The Markdown mark: switch to editing the source.

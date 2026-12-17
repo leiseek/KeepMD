@@ -1,19 +1,19 @@
 {
-  "exe_sha256": "325c78020edc6114b94b012b5e3bd74e5144aa8f6a76cb84346df8b9ff7a0551",
-  "seconds": 30.00056339998264,
+  "exe_sha256": "d9b607a16330c5093331240175246e853fc3e2881d5d6f8d221593683bb3e50e",
+  "seconds": 30.00019579997752,
   "cpu_seconds_delta": 0.0,
   "paint_count_delta": 0,
-  "private_bytes": 16973824,
-  "working_set": 38113280,
+  "private_bytes": 17149952,
+  "working_set": 38244352,
   "gpu_process_counter_rows": [
     {
-      "InstanceName": "pid_27652_luid_0x00000000_0x000105e4_phys_0",
-      "Path": "\\\\flp\\gpu process memory(pid_27652_luid_0x00000000_0x000105e4_phys_0)\\dedicated usage",
+      "InstanceName": "pid_7072_luid_0x00000000_0x000105e4_phys_0",
+      "Path": "\\\\flp\\gpu process memory(pid_7072_luid_0x00000000_0x000105e4_phys_0)\\dedicated usage",
       "CookedValue": 0
     },
     {
-      "InstanceName": "pid_27652_luid_0x00000000_0x000105e4_phys_0",
-      "Path": "\\\\flp\\gpu process memory(pid_27652_luid_0x00000000_0x000105e4_phys_0)\\shared usage",
+      "InstanceName": "pid_7072_luid_0x00000000_0x000105e4_phys_0",
+      "Path": "\\\\flp\\gpu process memory(pid_7072_luid_0x00000000_0x000105e4_phys_0)\\shared usage",
       "CookedValue": 2818048
     }
   ],

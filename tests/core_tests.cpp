@@ -7,7 +7,6 @@
 #include "math_formula.h"
 #include "paths.h"
 #include "remote_image.h"
-#include "prompt_model.h"
 #include "settings.h"
 #include "shell_integration.h"
 #include "syntax.h"
@@ -21,10 +20,9 @@
 #include <iostream>
 #include <objbase.h>
 #include <windows.h>
-// The test client links both products and the shared foundation; the products never link each other.
+// Core unit and integration tests for KeepMD and the shared foundation.
 using namespace keep;
 using namespace keepmd;
-using namespace keepprompt;
 int failures = 0, checks = 0;
 void check(bool value, const char *name) {
     ++checks;
@@ -588,112 +586,6 @@ $$\int_0^1 x^2 \, dx$$
     check(prefix.starts_with(L"Software\\KeepMD.IntegrationTests\\") &&
               RegDeleteTreeW(HKEY_CURRENT_USER, prefix.c_str()) == ERROR_SUCCESS,
           "isolated registry test values removed");
-    PromptHotkey hotkey;
-    check(parse_prompt_hotkey(L" ctrl + ALT + p ", hotkey, error) && hotkey.key == 'P' &&
-              hotkey.modifiers == (MOD_CONTROL | MOD_ALT) && hotkey.label == L"Ctrl+Alt+P",
-          "global shortcut normalizes a combination");
-    for (const auto *invalid :
-         {L"P", L"Shift+A", L"Ctrl+F12", L"Ctrl+P+Q", L"Ctrl++P", L"Ctrl+P+", L"Ctrl+Ctrl+P"})
-        check(!parse_prompt_hotkey(invalid, hotkey, error), "unsafe or malformed shortcut rejected");
-    check(parse_prompt_hotkey(L"LCtrl x2", hotkey, error) && hotkey.doubleCtrl,
-          "legacy double Ctrl supported");
-    CtrlTap tap;
-    check(!tap.event(true, true, 1000) && !tap.event(true, false, 1020) && !tap.event(true, true, 1100) &&
-              tap.event(true, false, 1120),
-          "two completed clean Ctrl taps trigger");
-    tap = {};
-    tap.event(true, true, 1000);
-    tap.event(false, true, 1010);
-    tap.event(true, false, 1020);
-    tap.event(true, true, 1050);
-    check(!tap.event(true, false, 1080), "Ctrl+C followed by Ctrl cannot summon prompt");
-    tap = {};
-    tap.event(true, true, 1000);
-    tap.event(true, true, 1010);
-    tap.event(true, false, 1800);
-    tap.event(true, true, 1820);
-    check(!tap.event(true, false, 1840), "held Ctrl and repeats cannot summon prompt");
-    tap = {};
-    tap.event(true, true, 1000, true);
-    tap.event(true, false, 1020, true);
-    tap.event(true, true, 1100, true);
-    check(!tap.event(true, false, 1120, true), "another held key prevents double Ctrl");
-    tap.event(true, true, 1200);
-    tap.event(true, false, 1220);
-    tap.event(true, true, 1300);
-    check(tap.event(true, false, 1320), "double Ctrl recovers after another held modifier is released");
-    PromptSettings ps;
-    ps.toolbar = false;
-    ps.hotkey = L"Ctrl+Shift+F9";
-    ps.resident = true;
-    ps.opacity = 70;
-    ps.preview = false;
-    auto promptConfig = temp / L"prompts.ini";
-    check(save_prompt_settings(promptConfig, ps, error), "prompt preferences saved atomically");
-    auto ps2 = load_prompt_settings(promptConfig);
-    check(!ps2.toolbar, "collapsed prompt toolbar preference survives restart independently");
-    check(ps2.hotkey == ps.hotkey && ps2.resident && ps2.opacity == 70 && !ps2.preview,
-          "prompt preferences survive restart independently from reader");
-    std::filesystem::remove(promptConfig);
-    std::wstring draft = L"untouched";
-    check(
-        import_prompt_flow(
-            R"({"Prompt":"# 标题\n\n  缩进\n\ud83d\ude00\n","Hotkey":"LCtrl x2","AlwaysOnTop":false,"Opacity":80,"Autostart":true})",
-            ps2, draft, error) &&
-            draft == L"# 标题\n\n  缩进\n😀\n" && ps2.hotkey == L"LCtrl x2" && !ps2.top && ps2.opacity == 80,
-        "Prompt Flow import preserves Markdown whitespace, Chinese and escaped emoji");
-    const auto baseline = draft;
-    for (const char *invalid :
-         {R"({"Prompt":"unterminated})", R"({"Prompt":"\ud800"})", R"({"Prompt":"\u0000"})",
-          R"({"Prompt":"a","Prompt":"b"})", R"({"Prompt":"a",})", R"({"Opacity":70})",
-          R"({"Prompt":"a","Opacity":500})", R"({"Prompt":{}})", R"({"Prompt":"a"}trailing)"})
-        check(!import_prompt_flow(invalid, ps2, draft, error) && draft == baseline,
-              "bad legacy input leaves draft unchanged");
-    check(
-        !import_prompt_flow("{\"Prompt\":\"" + std::string(PromptLimit + 1, 'a') + "\"}", ps2, draft, error),
-        "oversized prompt import rejected");
-    auto startup = prompt_startup_command(L"C:\\Apps with spaces\\KeepMD.exe", L"C:\\用户\\profile.ini");
-    check(startup == L"\"C:\\Apps with spaces\\KeepMD.exe\" --resident --config \"C:\\用户\\profile.ini\"",
-          "startup command quotes executable and profile path");
-    auto startupKey = L"Software\\KeepMD.IntegrationTests\\Startup-" + std::to_wstring(GetCurrentProcessId());
-    check(set_prompt_startup(L"test", startup, true, error, startupKey) &&
-              prompt_startup_enabled(L"test", startup, startupKey),
-          "startup registration uses isolated test key");
-    check(set_prompt_startup(L"test", startup, false, error, startupKey) &&
-              !prompt_startup_enabled(L"test", startup, startupKey),
-          "startup registration can be removed");
-    RegDeleteTreeW(HKEY_CURRENT_USER, startupKey.c_str());
-    // Profiles: the portable default, a pre-split folder, and a pre-split startup entry naming the reader profile.
-    auto profiles = temp / L"profiles";
-    std::filesystem::remove_all(profiles);
-    std::filesystem::create_directories(profiles);
-    auto fresh = prompt_profile(profiles / L"KeepPrompt.ini", false);
-    check(fresh.settings == profiles / L"KeepPrompt.ini" && fresh.draft == profiles / L"KeepPrompt.draft.md" &&
-              fresh.readerProfile.empty(),
-          "new prompt profile keeps settings and draft beside KeepPrompt.exe");
-    check(save_file(profiles / L"keepmd.prompt.md", L"# 旧草稿\n", Encoding::Utf8, error), "legacy draft fixture");
-    auto upgraded = prompt_profile(profiles / L"KeepPrompt.ini", false);
-    check(upgraded.settings == profiles / L"keepmd.prompt.ini" && upgraded.draft == profiles / L"keepmd.prompt.md" &&
-              upgraded.readerProfile == profiles / L"keepmd.ini",
-          "pre-split folder keeps using its prompt draft and settings in place");
-    check(save_file(profiles / L"KeepPrompt.draft.md", L"", Encoding::Utf8, error) &&
-              prompt_profile(profiles / L"KeepPrompt.ini", false).readerProfile.empty(),
-          "a folder that already has a KeepPrompt profile uses it");
-    auto reader = profiles / L"reader.ini";
-    check(save_file(reader, L"[Reader]\nDark=0\n", Encoding::Utf8, error), "reader profile fixture");
-    auto entry = prompt_profile(reader, true);
-    check(entry.settings == profiles / L"reader.prompt.ini" && entry.draft == profiles / L"reader.prompt.md" &&
-              entry.readerProfile == reader,
-          "pre-split startup entry never uses the KeepMD reader profile as prompt settings");
-    auto own = profiles / L"own.ini";
-    check(save_prompt_settings(own, PromptSettings{}, error) && prompt_profile(own, true).settings == own &&
-              prompt_profile(own, true).draft == profiles / L"own.draft.md" &&
-              prompt_profile(own, true).readerProfile.empty(),
-          "explicit KeepPrompt profile is used as given");
-    check(save_file(profiles / L"gone.prompt.md", L"x", Encoding::Utf8, error) &&
-              prompt_profile(profiles / L"gone.ini", true).readerProfile == profiles / L"gone.ini",
-          "startup entry whose reader profile was never written still finds its prompt files");
-    std::filesystem::remove_all(profiles);
     auto visual = visual_plan(L"# 标题 😀\n\n正文 **粗体** 和 *斜体* 与 `代码`。\n- 项目\n");
     check(visual.source == L"# 标题 😀\n\n正文 **粗体** 和 *斜体* 与 `代码`。\n- 项目\n",
           "visual mapping preserves original Markdown whitespace and emoji");

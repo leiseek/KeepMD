@@ -1,16 +1,13 @@
 {
-  "version": "0.7.1",
-  "generated_at": "2026-12-17T14:25:05.340873+08:00",
-  "exe_sha256": "325c78020edc6114b94b012b5e3bd74e5144aa8f6a76cb84346df8b9ff7a0551",
+  "version": "1.0.0",
+  "generated_at": "2026-12-17T15:13:52.505927+08:00",
+  "exe_sha256": "d9b607a16330c5093331240175246e853fc3e2881d5d6f8d221593683bb3e50e",
   "exe_bytes": 2836480,
-  "prompt_exe_sha256": "7ae40aa8c7ff88f5df07dfc11781ee67941fd6f5c5c0338b51f9bada15718756",
-  "prompt_exe_bytes": 621056,
-  "core_checks_passed": 284,
+  "core_checks_passed": 245,
   "html_image_e2e_checks": 15,
-  "prompt_process_e2e_checks": 8,
   "visual_document_e2e_checks": 8,
   "remote_images_e2e_checks": 12,
-  "brand_ui_e2e_checks": 10,
+  "brand_ui_e2e_checks": 5,
   "fullscreen_e2e_checks": 6,
   "math_e2e_checks": 4,
   "math_formulas_typeset": 15,
@@ -31,32 +28,18 @@
       1032
     ]
   ],
-  "prompt_ime_verified": false,
-  "prompt_ime_commit_verified": true,
-  "prompt_integration_completed": true,
-  "prompt_hotkey_exercised": "Ctrl+Alt+Space",
-  "prompt_measurements": {
-    "cold_resident_private_mib": 1.91796875,
-    "first_summon_observed_ms": 93.47479999996722,
-    "hidden_idle_seconds": 5,
-    "hidden_idle_cpu_seconds": 0.0,
-    "hidden_idle_write_bytes": 0,
-    "hidden_private_mib": 5.16796875,
-    "hidden_draft_changed": false
-  },
-  "prompt_e2e_checks": 17,
   "ui_e2e_checks": 8,
   "scrollbar_e2e_checks": 7,
-  "visual_editor_e2e_checks": 9,
   "caption_e2e_checks": 8,
   "icon_e2e_checks": 5,
   "toolbar_toggle_e2e_checks": 4,
-  "startup_launch_p95_ms": 154.7941,
-  "private_median_mib": 16.09765625,
-  "working_set_median_mib": 36.25390625,
-  "large_50mib_launch_p95_ms": 875.4934,
-  "large_50mib_private_median_mib": 416.19140625,
+  "startup_launch_p95_ms": 142.0099,
+  "private_median_mib": 16.09375,
+  "working_set_median_mib": 36.283203125,
+  "large_50mib_launch_p95_ms": 889.8939,
+  "large_50mib_private_median_mib": 415.83203125,
   "validation_scope": {
+    "all_suites_rerun": false,
     "rerun": [
       "core checks",
       "test_editor",
@@ -67,7 +50,6 @@
       "test_window_placement",
       "test_syntax",
       "test_math",
-      "test_prompt_process",
       "test_release",
       "observe_idle",
       "benchmark s100 x30",
@@ -81,23 +63,21 @@
       "test_dpi.py",
       "test_ui.py",
       "test_scrollbars.py",
-      "test_visual_editor.py",
       "test_visual_document.py",
       "test_caption.py",
       "test_icons.py",
       "test_toolbar_toggle.py",
       "test_fullscreen.py",
-      "test_ime.py",
-      "test_prompt.py"
+      "test_ime.py"
     ],
-    "reason": "The suites that drive the real mouse and keyboard were not run this round because the desktop was in use. Their records are carried unchanged from the v0.7.0 release EXE and are not evidence for this executable; the results named in rerun are bound to it by hash."
+    "reason": "The suites that drive the real mouse and keyboard were not run this round per user instruction. Their records are carried unchanged from the v0.7.0 release EXE and are not evidence for this executable; the results named in rerun are bound to this executable."
   },
   "previous_release": {
-    "tag": "v0.7.0",
-    "exe_bytes": 2828800,
-    "startup_launch_p50_ms": 146.74225,
-    "startup_launch_p95_ms": 162.3207,
-    "private_median_mib": 15.962890625
+    "tag": "v0.7.1",
+    "exe_bytes": 2836480,
+    "startup_launch_p50_ms": 134.13375,
+    "startup_launch_p95_ms": 154.7941,
+    "private_median_mib": 16.09765625
   },
   "gui_suites": [
     "reader (carried from v0.7.0, not rerun)",
@@ -110,9 +90,6 @@
     "README HTML subset and HTML images including external READMEs",
     "network image switch and persistent URL cache with a local HTTP server",
     "KeepMD document visual editing (carried from v0.7.0, not rerun)",
-    "KeepMD/KeepPrompt independence and legacy upgrade paths",
-    "global prompt keyboard/clipboard/focus/import/persistence/conflicts/IME (carried from v0.7.0, not rerun)",
-    "native visual editing and inline diagram object round trips (carried from v0.7.0, not rerun)",
     "custom window caption, native resize/drag, work-area maximize, docking and close guards (carried from v0.7.0, not rerun)",
     "shared visual system and compact menus",
     "full screen reading and presenter paging (carried from v0.7.0, not rerun)",
@@ -129,14 +106,12 @@
     "Mermaid flowchart subset; no full Mermaid parity",
     "No complete reader UI Automation text provider",
     "Unsigned portable binary",
-    "Visual prompt editor covers common text formatting and 16 inline flowcharts; table grids and inline image editing are not implemented",
     "Custom maximize button does not implement the Windows 11 hover Snap flyout; Win+Arrow docking is tested",
     "README HTML subset only: no CSS, style or script execution and no arbitrary layout; images inside table cells stay as source",
     "SVG limited to the Direct2D subset: SVGs with text, style sheets, masks, patterns or symbols show a placeholder",
     "Network images load only after the per-document switch is turned on; data: and network-share images are not loaded",
     "LaTeX formulas: the MicroTeX subset in the reader only; no \\def, \\tag or LaTeX packages; editors show formulas as source",
     "Ten upstream MicroTeX fonts with unclear licences are not shipped; their symbols are drawn from Windows fonts and \\android is blank",
-    "Visual prompt editor: Chinese IME commit verified, Escape composition-cancel not separately asserted.",
-    "S100 warm first paint p95 is above the 100 ms acceptance target (133.7 ms in-process, 154.8 ms from launch)."
+    "S100 warm first paint p95 is above the 100 ms acceptance target (115.8 ms in-process, 142.0 ms from launch)."
   ]
 }

@@ -257,3 +257,12 @@ Tinta 同机参考和硬件后端重复测量已完成，见决策 0001。参考
 - **部署与关联脚本：** 新增 `tools/deploy.ps1`（`tools/package.ps1` 增加 `-Deploy` 开关），将便携包部署到 `%LocalAppData%\Programs\KeepMD` 与 `%LocalAppData%\Programs\KeepPrompt`（不覆盖用户配置与草稿，首次自动迁移 `build/release` 下配置及 KeepPrompt 启动项），并注册 `.md`/`.markdown`/`.mmd` 打开方式与开始菜单快捷方式；同时为 `tools/build.ps1` 与 `tools/audit_release.ps1` 补全 VS Build Tools 目录回退查找，解决 `vswhere` 未索引新版本时脚本报错的问题。
 - **发布验证：** 284 项核心检查通过；按用户要求跳过 13 组需真实鼠标/键盘的套件，其余消息驱动套件（`test_editor`、`test_stress`、`test_html_images`、`test_remote_images`、`test_brand_ui`、`test_window_placement`、`test_syntax`、`test_math`、`test_prompt_process`、`test_release`）、`observe_idle`、启动/大文件/滚动基准、PE 导入审计及解包启动检查（`test_package.py`，45 + 10 成员）全部在同一组 Release EXE 上通过。S100 温热启动 p50 134.13 ms、p95 154.79 ms，Private Bytes 中位数 16.10 MiB。
 
+
+**迭代 29 — 1.0.0 移除 KeepPrompt、聚焦 KeepMD 并正式升版 1.0（2026-12-17）**
+
+- **完全移除 KeepPrompt：** 删除 `include/keepprompt/`、`src/keepprompt/`、`resources/keepprompt/`、`docs/PROMPT-FLOW.zh-CN.md`、`docs/images/prompt-light.png`、`tests/fixtures/prompt.md`、KeepPrompt 专属测试（`test_prompt.py`、`test_prompt_process.py`、`test_visual_editor.py`）及相关 4 个 `bench/results/*.json` 记录；从 `CMakeLists.txt`、`include/shared/{text,ui}.h`、`src/shared/icons.cpp`、`src/keepmd/main.cpp`（移除遗留 `--resident` 存根）、`tests/core_tests.cpp` 以及全部脚本与文档（`tools/`、`README.md`、`docs/USAGE.zh-CN.md`）中清理 KeepPrompt 分支，保留 KeepMD 文档可视化编辑能力。
+- **版本号升级到 1.0.0：** 更新 `CMakeLists.txt`、`resources/keepmd/app.rc`（`1,0,0,0`）、`resources/keepmd/app.manifest`（`1.0.0.0`）、`tools/package.ps1`、`tools/deploy.ps1` 与 `tools/write_release_report.py`。
+- **测试稳定性加固：** `tools/test_stress.py` 等待标题栏进入“阅读”状态后再写入外部更新以触发重载；`tools/test_window_placement.py` 改为切换回激活前的 `prev_fg` 并等待窗口几何可见恢复，消除无条件切到桌面句柄引起的 `WM_ACTIVATE` 竞态。
+- **发布验证：** 245 项核心检查（`core_tests.exe`）零失败通过，MSVC Release 119 个目标干净构建且 KeepMD 自有代码零警告；按用户要求跳过 11 组需真实鼠标/键盘的套件，其余消息驱动套件（`test_editor`、`test_stress`、`test_html_images`、`test_remote_images`、`test_brand_ui`、`test_window_placement`、`test_syntax`、`test_math`、`test_release`）、`observe_idle`、启动/大文件/滚动基准、PE 导入审计（仅系统 DLL）及解包启动检查（`test_package.py`，44 成员）全部在同一组 `keepmd.exe`（`d9b607a...`，2,836,480 字节）上通过。S100 温热启动 p50 `124.28 ms`、p95 `142.01 ms`，Private Bytes 中位数 `16.09 MiB`。
+
+

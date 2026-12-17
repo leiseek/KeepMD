@@ -1,8 +1,6 @@
 param(
     [string]$Version = '',
     [string]$KeepMdDir = (Join-Path $env:LOCALAPPDATA 'Programs\KeepMD'),
-    [string]$KeepPromptDir = (Join-Path $env:LOCALAPPDATA 'Programs\KeepPrompt'),
-    [switch]$SkipPrompt,
     [switch]$SkipRegister,
     [switch]$SkipShortcuts
 )
@@ -50,53 +48,6 @@ function Get-RegistryString {
     }
 }
 
-function Get-PromptProfileId {
-    param([string]$ConfigPath)
-    $full = [IO.Path]::GetFullPath($ConfigPath).ToLowerInvariant()
-    $modulus = [bigint]::Pow(2, 64)
-    $hash = [bigint]::Parse('14695981039346656037')
-    $prime = [bigint]::Parse('1099511628211')
-    foreach ($ch in $full.ToCharArray()) {
-        $hash = $hash -bxor [bigint][uint16]$ch
-        $hash = ($hash * $prime) % $modulus
-    }
-    return $hash.ToString()
-}
-
-function Stop-DeployedKeepPrompt {
-    param([string]$TargetExe)
-    $resolved = [IO.Path]::GetFullPath($TargetExe)
-    $running = @(Get-Process -Name 'KeepPrompt' -ErrorAction SilentlyContinue | Where-Object {
-        $_.Path -and ([IO.Path]::GetFullPath($_.Path) -ieq $resolved)
-    })
-    if (-not $running.Count) { return $false }
-    Add-Type -Namespace KeepMdDeploy -Name Win32 -MemberDefinition @'
-        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
-        public static extern System.IntPtr FindWindowEx(System.IntPtr parent, System.IntPtr after, string cls, string title);
-        [System.Runtime.InteropServices.DllImport("user32.dll")]
-        public static extern uint GetWindowThreadProcessId(System.IntPtr hwnd, out uint pid);
-        [System.Runtime.InteropServices.DllImport("user32.dll")]
-        public static extern bool PostMessage(System.IntPtr hwnd, uint msg, System.IntPtr wParam, System.IntPtr lParam);
-'@ -ErrorAction SilentlyContinue | Out-Null
-    foreach ($proc in $running) {
-        $hwnd = [IntPtr]::Zero
-        while ($true) {
-            $hwnd = [KeepMdDeploy.Win32]::FindWindowEx([IntPtr]::Zero, $hwnd, $null, 'KeepPrompt')
-            if ($hwnd -eq [IntPtr]::Zero) { break }
-            [uint32]$winPid = 0
-            [void][KeepMdDeploy.Win32]::GetWindowThreadProcessId($hwnd, [ref]$winPid)
-            if ($winPid -eq $proc.Id) {
-                [void][KeepMdDeploy.Win32]::PostMessage($hwnd, 0x0111, [IntPtr]525, [IntPtr]::Zero)
-            }
-        }
-        if (-not $proc.WaitForExit(5000)) {
-            $proc.Kill()
-            $proc.WaitForExit(5000) | Out-Null
-        }
-    }
-    return $true
-}
-
 function Assert-NotRunningTarget {
     param([string]$ProcessName, [string]$TargetExe)
     if (-not (Test-Path -LiteralPath $TargetExe)) { return }
@@ -135,7 +86,7 @@ function Deploy-PackageTree {
         }
     }
     if ($useDist) {
-        $preserve = @('keepmd.ini', 'KeepPrompt.ini', 'KeepPrompt.draft.md', 'keepmd.prompt.ini', 'keepmd.prompt.md')
+        $preserve = @('keepmd.ini')
         Get-ChildItem -LiteralPath $DistDir -Recurse -File | ForEach-Object {
             $rel = [IO.Path]::GetRelativePath($DistDir, $_.FullName)
             if ($preserve -contains $_.Name) { return }
@@ -152,7 +103,7 @@ function Deploy-PackageTree {
         $dst = Join-Path $TargetDir $name
         if ((Test-Path -LiteralPath $src) -and -not (Test-Path -LiteralPath $dst)) {
             Copy-Item -LiteralPath $src -Destination $dst
-            Write-Host "Migrated config/draft: $src -> $dst"
+            Write-Host "Migrated config: $src -> $dst"
         }
     }
     return $targetExe
@@ -225,33 +176,6 @@ function Register-MarkdownSupport {
     [KeepMdShell.Notify]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)
 }
 
-function Update-PromptStartupEntry {
-    param([string]$KeepPromptExe)
-    $runSubKey = 'Software\Microsoft\Windows\CurrentVersion\Run'
-    $runKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($runSubKey, $true)
-    if (-not $runKey) { return }
-    try {
-        $targetIni = Join-Path (Split-Path $KeepPromptExe -Parent) 'KeepPrompt.ini'
-        $newId = Get-PromptProfileId $targetIni
-        $newName = "KeepPrompt.$newId"
-        $newCmd = "`"$KeepPromptExe`" --resident --config `"$targetIni`""
-        foreach ($valName in @($runKey.GetValueNames())) {
-            if ($valName -match '^(KeepPrompt|KeepMD\.Prompt)\.') {
-                $val = [string]$runKey.GetValue($valName, '')
-                if ($val -match '(?i)\\build\\[^\\]+\\KeepPrompt\.exe') {
-                    $runKey.SetValue($newName, $newCmd, [Microsoft.Win32.RegistryValueKind]::String)
-                    if ($valName -ne $newName) {
-                        $runKey.DeleteValue($valName, $false)
-                    }
-                    Write-Host "Updated startup entry: $newName -> $newCmd"
-                }
-            }
-        }
-    } finally {
-        $runKey.Dispose()
-    }
-}
-
 function Set-StartMenuShortcut {
     param([string]$ShortcutName, [string]$TargetPath, [string]$Arguments = '', [string]$Description = '')
     $programsDir = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
@@ -277,21 +201,6 @@ Assert-NotRunningTarget -ProcessName 'keepmd' -TargetExe $targetKeepMdExe
 $deployedKeepMd = Deploy-PackageTree -ExeName 'keepmd.exe' -BuildExe $buildKeepMd -DistDir $distKeepMd -TargetDir $KeepMdDir -MigrateFromBuild @('keepmd.ini')
 Write-Output "Deployed KeepMD ($Version): $deployedKeepMd"
 
-$deployedKeepPrompt = $null
-if (-not $SkipPrompt) {
-    $buildKeepPrompt = Join-Path $root 'build/release/KeepPrompt.exe'
-    $distKeepPrompt = Join-Path $root "dist/KeepPrompt-$Version-windows-x64"
-    $targetKeepPromptExe = Join-Path $KeepPromptDir 'KeepPrompt.exe'
-    $wasPromptRunning = Stop-DeployedKeepPrompt -TargetExe $targetKeepPromptExe
-    $deployedKeepPrompt = Deploy-PackageTree -ExeName 'KeepPrompt.exe' -BuildExe $buildKeepPrompt -DistDir $distKeepPrompt -TargetDir $KeepPromptDir -MigrateFromBuild @('KeepPrompt.ini', 'KeepPrompt.draft.md')
-    Update-PromptStartupEntry -KeepPromptExe $deployedKeepPrompt
-    Write-Output "Deployed KeepPrompt ($Version): $deployedKeepPrompt"
-    if ($wasPromptRunning) {
-        Start-Process -FilePath $deployedKeepPrompt -ArgumentList '--resident' -WorkingDirectory $KeepPromptDir
-        Write-Output "Restarted KeepPrompt resident: $deployedKeepPrompt"
-    }
-}
-
 if (-not $SkipRegister) {
     Register-MarkdownSupport -KeepMdExe $deployedKeepMd
     Write-Output "Registered .md/.markdown/.mmd OpenWith & handlers for: $deployedKeepMd"
@@ -299,8 +208,5 @@ if (-not $SkipRegister) {
 
 if (-not $SkipShortcuts) {
     Set-StartMenuShortcut -ShortcutName 'KeepMD' -TargetPath $deployedKeepMd -Description 'KeepMD native Markdown reader and editor'
-    if ($deployedKeepPrompt) {
-        Set-StartMenuShortcut -ShortcutName 'KeepPrompt' -TargetPath $deployedKeepPrompt -Arguments '--show' -Description 'KeepPrompt native Markdown prompt tool'
-    }
-    Write-Output 'Updated Start Menu shortcuts.'
+    Write-Output 'Updated Start Menu shortcut.'
 }

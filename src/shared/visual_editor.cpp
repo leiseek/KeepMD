@@ -443,7 +443,7 @@ struct VisualEditor::Impl {
         ImmAssociateContextEx(h,nullptr,IACE_DEFAULT);
         auto raw = buffer_text(h);
         auto actual = markdown(raw);
-        // Never allow a RichEdit RTF conversion to silently alter a stored prompt.
+        // Never allow a RichEdit RTF conversion to silently alter the stored Markdown source.
         if (stream.dwError || actual != plan.source) {
             auto fallback = plan.source;
             for (auto &c : fallback)

@@ -150,11 +150,6 @@ void icon(HDC target, Icon value, RECT rect, COLORREF foreground, COLORREF backg
         box(3.f, 4.5f, 18.f, 15.f, 2.2f);
         line(12.f, 4.5f, 12.f, 19.5f);
         break;
-    case Icon::Prompt:
-        path({{4.f, 4.5f}, {20.f, 4.5f}, {20.f, 16.f}, {11.5f, 16.f}, {7.f, 19.5f}, {7.f, 16.f}, {4.f, 16.f}, {4.f, 4.5f}});
-        path({{7.5f, 8.5f}, {10.5f, 10.5f}, {7.5f, 12.5f}});
-        line(12.5f, 12.5f, 16.5f, 12.5f);
-        break;
     case Icon::Text:
         line(4.5f, 6.5f, 19.5f, 6.5f);
         line(12.f, 6.5f, 12.f, 18.5f);
@@ -240,11 +235,8 @@ void icon(HDC target, Icon value, RECT rect, COLORREF foreground, COLORREF backg
         line(14.f, 10.f, 14.f, 16.5f);
         break;
     case Icon::Copy:
-    case Icon::CopyHide:
         path({{15.5f, 5.5f}, {15.5f, 3.5f}, {4.f, 3.5f}, {4.f, 15.f}, {6.f, 15.f}});
         box(7.5f, 7.5f, 12.5f, 13.f, 2.f);
-        if (value == Icon::CopyHide)
-            path({{10.5f, 14.f}, {13.5f, 17.f}, {17.5f, 11.5f}});
         break;
     case Icon::Check:
         path({{4.5f, 12.5f}, {9.5f, 17.5f}, {19.5f, 6.5f}});

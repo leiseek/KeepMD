@@ -1,16 +1,10 @@
 {
-  "exe_sha256": "325c78020edc6114b94b012b5e3bd74e5144aa8f6a76cb84346df8b9ff7a0551",
-  "prompt_exe_sha256": "7ae40aa8c7ff88f5df07dfc11781ee67941fd6f5c5c0338b51f9bada15718756",
+  "exe_sha256": "d9b607a16330c5093331240175246e853fc3e2881d5d6f8d221593683bb3e50e",
   "checks": [
     "no standalone action row; named mode icons fit the 32px caption at 640, 850 and 1180px",
     "reading preview preserves the unsaved buffer and undo history without a save dialog",
     "source / visual buttons preserve Markdown and the normal Save action",
     "caption mode icons remain available with the toolbar collapsed and in dark theme",
-    "File menu opens from the caption and its New command creates a blank visual document",
-    "prompt header row is removed; formatting and editor move up at compact and large sizes",
-    "settings fit at 720px; Escape closes the settings panel and leaves the prompt panel open",
-    "Escape keeps the panel open even while clipboard is busy; close hides and keeps the draft exact",
-    "template menu appends structured text and one Undo restores the exact existing draft",
-    "Clear remains reversible after template insertion"
+    "File menu opens from the caption and its New command creates a blank visual document"
   ]
 }

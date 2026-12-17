@@ -35,10 +35,8 @@ def drag(root,x,y,dx,dy):
 def press(root,caption,id):
     h=u.GetDlgItem(caption,id);assert h
     r=W.RECT();u.GetClientRect(h,C.byref(r));click(h,r.right//2,r.bottom//2);time.sleep(.1)
-exe=ROOT/'build/release/keepmd.exe';prompt_exe=ROOT/'build/release/KeepPrompt.exe';config=OUT/'caption.ini';config.write_text('[Reader]\nVisual=0\nDark=0\n',encoding='utf-8')
-prompt_config=OUT/'caption-prompt.ini' # KeepPrompt keeps its own profile and draft
-prompt_config.write_text('[Prompt]\nResident=0\nHotkey=Ctrl+Alt+Space\n',encoding='utf-8')
-p=subprocess.Popen([str(exe),str(ROOT/'tests/fixtures/welcome.md'),'--config',str(config)],cwd=ROOT);prompt=None
+exe=ROOT/'build/release/keepmd.exe';config=OUT/'caption.ini';config.write_text('[Reader]\nVisual=0\nDark=0\n',encoding='utf-8')
+p=subprocess.Popen([str(exe),str(ROOT/'tests/fixtures/welcome.md'),'--config',str(config)],cwd=ROOT)
 checks=[]
 try:
     main=wait(lambda:(windows(p.pid)or[None])[0]);wait(lambda:'welcome.md' in name(main))
@@ -83,22 +81,6 @@ try:
     activate(main);keys(main,0x79);keys(main,0x28);wait(lambda:first(p.pid,'#32768'));keys(main,0x1B);keys(main,0x1B)
     activate(main);keys(main,0x12,0x20);wait(lambda:first(p.pid,'#32768'));keys(main,0x1B)
     checks.append('custom menu button, F10 and Alt+Space open native menus')
-    # KeepPrompt is an independent program with its own profile.
-    prompt=subprocess.Popen([str(prompt_exe),'--show','--config',str(prompt_config)],cwd=ROOT)
-    def prompt_window():
-        values=[]
-        def f(h,_):
-            pid=W.DWORD();u.GetWindowThreadProcessId(h,C.byref(pid))
-            if pid.value==prompt.pid and name(h,True).startswith('KeepPrompt.') and u.IsWindowVisible(h):values.append(h)
-            return True
-        cb=CALLBACK(f);u.EnumWindows(cb,0);return (values or [None])[0]
-    panel=wait(prompt_window);bar=next(h for h in children(panel) if name(h,True)=='Keep.Caption')
-    assert u.GetWindowLongPtrW(panel,-16)&0x00C00000==0 and not u.GetMenu(panel)
-    u.SendMessageW(panel,0x111,527,0);time.sleep(.15);screenshot(panel,'caption-prompt-dark.png')
-    press(panel,bar,9103);wait(lambda:not u.IsWindowVisible(panel));assert p.poll() is None
-    broker=subprocess.Popen([str(prompt_exe),'--show','--config',str(prompt_config)],cwd=ROOT);broker.wait(timeout=8)
-    wait(prompt_window);activate(panel);keys(panel,0x12,0x73);wait(lambda:not u.IsWindowVisible(panel))
-    checks.append('prompt custom close and Alt+F4 preserve save-and-hide semantics')
     # Unsaved editing must still protect data through the replacement close button.
     activate(main);u.SendMessageW(main,0x111,117,0);edit=wait(lambda:u.GetDlgItem(main,202))
     u.SendMessageW(edit,0xB1,-1,-1);value=C.create_unicode_buffer('\nunsaved caption test')
@@ -112,4 +94,3 @@ try:
     (ROOT/'bench/results/caption-e2e.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8');print(json.dumps(result,indent=2))
 finally:
     if p.poll() is None:p.terminate();p.wait(timeout=5)
-    if prompt and prompt.poll() is None:prompt.terminate();prompt.wait(timeout=5)

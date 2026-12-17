@@ -16,8 +16,8 @@
   "requests": {
     "/batch1": 2,
     "/batch2": 1,
-    "/batch3": 1,
     "/batch4": 1,
+    "/batch3": 1,
     "/batch5": 1,
     "/batch6": 1,
     "/batch7": 1,
@@ -38,5 +38,5 @@
     "/prune": 1,
     "/timeout": 1
   },
-  "exe_sha256": "325c78020edc6114b94b012b5e3bd74e5144aa8f6a76cb84346df8b9ff7a0551"
+  "exe_sha256": "d9b607a16330c5093331240175246e853fc3e2881d5d6f8d221593683bb3e50e"
 }
